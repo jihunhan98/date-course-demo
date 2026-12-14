@@ -60,8 +60,8 @@ const DEFAULT_COURSE = {
         seats: 'J17, J18',
       },
       memo: '듄3 관람! (청량리 1관 LASER · 좌석 J17, J18 · 14:45~17:26)',
-      bubble: '청량리 1관 LASER에서 듄3 관람 중 🎬🍿',
-      walkBubble: '듄3 미쳤다!! 롯데몰 구경하러 내려가는 중 🛍️',
+      bubble: '1관 LASER에서 듄3 관람 중 🎬🍿',
+      walkBubble: '듄3 미쳤다!! 롯데몰 구경하러 고고 🛍️',
     },
     {
       id: 'stop-4',
@@ -582,7 +582,7 @@ function evaluateTimeline(progress) {
   const w = clamped * state.totalWeight;
   let seg = state.segments[state.segments.length - 1];
   for (const s of state.segments) {
-    if (w <= s.endW) {
+    if (w < s.endW) {
       seg = s;
       break;
     }
@@ -1085,7 +1085,7 @@ function animationLoop(ts) {
 function jumpToStop(stopIdx) {
   const staySeg = state.segments.find((s) => s.type === 'stay' && s.stopIndex === stopIdx);
   if (!staySeg) return;
-  const p = staySeg.startW / state.totalWeight;
+  const p = Math.min(1, (staySeg.startW + 0.05) / state.totalWeight);
   state.lastPanTs = 0; // force immediate smooth pan
   setFollowCouple(true);
   updateSimulationFrame(p, true);
