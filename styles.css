@@ -301,7 +301,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px 4px 5px;
+  padding: 3px 6px 3px 4px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.96);
   border: 2px solid var(--ink-primary);
@@ -328,8 +328,9 @@ button {
   background: var(--accent);
   border-color: #FFFFFF;
   color: #FFFFFF;
-  transform: translate(calc(-50% + var(--pin-dx, 0px)), calc(-108% + var(--pin-dy, 0px))) scale(1.05);
-  z-index: 20;
+  padding: 4px 10px 4px 5px;
+  transform: translate(-50%, -112%) scale(1.06);
+  z-index: 30;
 }
 
 .stop-pin.is-active::after {
@@ -370,6 +371,69 @@ button {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stop-pin:not(.is-active) .stop-name-text {
+  display: none;
+}
+
+/* Ticket / Reservation Highlight Strip */
+.ticket-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.ticket-strip.hidden {
+  display: none;
+}
+
+.ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #1E2430;
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ticket-pill.accent {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.itinerary-ticket {
+  margin-top: 7px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #FAF8F6;
+  border: 1px dashed rgba(30, 36, 48, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11.5px;
+  color: var(--ink-primary);
+}
+
+.itinerary-ticket-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.itinerary-ticket-key {
+  color: var(--ink-tertiary);
+  font-weight: 600;
 }
 
 /* Couple Character Marker */

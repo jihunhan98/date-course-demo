@@ -2,89 +2,155 @@
    우리의 데이트 코스 · 모바일 타임라인 지도 시뮬레이터
    ========================================================= */
 
-const STORAGE_KEY = 'date_course_demo_v1';
+const STORAGE_KEY = 'date_course_demo_v2';
 
 const CATEGORY_META = {
   meet: { label: '만남', icon: '👋', defaultBubble: '여기서 만났다! 오늘 데이트 시작 💕' },
-  movie: { label: '영화', icon: '🍿', defaultBubble: '팝콘 먹으며 영화 관람 중 🎬' },
-  food: { label: '식사', icon: '🍽️', defaultBubble: '맛있는 식사 시간! 냠냠 😋' },
+  food: { label: '식사', icon: '🍜', defaultBubble: '맛있는 식사 시간! 냠냠 😋' },
+  movie: { label: '영화', icon: '🎬', defaultBubble: '팝콘 먹으며 영화 관람 중 🍿' },
+  shop: { label: '쇼핑', icon: '🛍️', defaultBubble: '같이 구경하는 재미 🛍️' },
+  drink: { label: '술 한잔', icon: '🍶', defaultBubble: '분위기 좋게 술 한잔 짠! 🍶' },
   cafe: { label: '카페', icon: '☕', defaultBubble: '달달한 커피랑 디저트 타임 ☕' },
   walk: { label: '산책', icon: '🌿', defaultBubble: '손잡고 여유롭게 산책 중 🌿' },
-  shop: { label: '쇼핑', icon: '🛍️', defaultBubble: '같이 구경하는 재미 🛍️' },
   etc: { label: '스팟', icon: '📍', defaultBubble: '여기서 즐거운 시간 보내는 중 ✨' },
 };
 
-// 기본 데모 코스: 청량리역 -> 롯데시네마 청량리 -> 울솔 (동대문구청)
+// 기본 데모 코스: 13:30 청량리역 -> 탕화쿵푸마라탕 -> 롯데시네마 청량리(듄3) -> 롯데몰 청량리 -> 19:00 울솔
 const DEFAULT_COURSE = {
-  title: '청량리 · 동대문 데이트 코스',
+  title: '청량리 듄3 · 울솔 데이트',
   stops: [
     {
       id: 'stop-1',
       name: '청량리역',
-      address: '서울 동대문구 왕산로 214 (4번 출구 청량문화광장)',
+      address: '서울 동대문구 왕산로 214 (청량리역 앞)',
       category: 'meet',
-      startTime: '14:00',
-      endTime: '14:20',
+      startTime: '13:30',
+      endTime: '13:35',
       lat: 37.580404,
       lng: 127.046138,
-      memo: '청량리역 4번 출구 앞에서 만나서 오늘 데이트 출발!',
-      bubble: '청량리역 도착! 반가워 👋',
-      walkBubble: '롯데시네마로 걸어가는 중 🎬',
+      memo: '13:30 청량리역에서 만나서 바로 마라탕 먹으러 출발!',
+      bubble: '13:30 청량리역 도착! 반가워 👋',
+      walkBubble: '탕화쿵푸마라탕 먹으러 고고! 🍜',
     },
     {
       id: 'stop-2',
-      name: '롯데시네마 청량리',
-      address: '서울 동대문구 왕산로 214 롯데백화점 7층',
-      category: 'movie',
-      startTime: '14:30',
-      endTime: '17:30',
-      lat: 37.580676,
-      lng: 127.047695,
-      memo: '롯데백화점 7층에서 팝콘 챙기고 여유롭게 영화 관람!',
-      bubble: '팝콘 먹으며 영화 관람 중 🍿',
-      walkBubble: '영화 재밌었다! 울솔로 걸어가는 중 💕',
+      name: '탕화쿵푸마라탕 청량리역점',
+      address: '서울 동대문구 왕산로 209, 2층 (청량리역 3번출구 앞)',
+      category: 'food',
+      startTime: '13:40',
+      endTime: '14:35',
+      lat: 37.580947,
+      lng: 127.045866,
+      memo: '영화 보기 전에 든든하게 마라탕 & 꿔바로우 한 그릇!',
+      bubble: '탕화쿵푸 마라탕 호로록 🍜🔥',
+      walkBubble: '배부르다! 듄3 보러 롯데시네마로 🎬',
     },
     {
       id: 'stop-3',
+      name: '롯데시네마 청량리',
+      address: '서울 동대문구 왕산로 214 롯데백화점 7층',
+      category: 'movie',
+      startTime: '14:45',
+      endTime: '17:26',
+      lat: 37.580676,
+      lng: 127.047695,
+      ticket: {
+        movie: '듄 3',
+        hall: '청량리 1관 LASER',
+        seats: 'J17, J18',
+      },
+      memo: '듄3 관람! (청량리 1관 LASER · 좌석 J17, J18 · 14:45~17:26)',
+      bubble: '청량리 1관 LASER에서 듄3 관람 중 🎬🍿',
+      walkBubble: '듄3 미쳤다!! 롯데몰 구경하러 내려가는 중 🛍️',
+    },
+    {
+      id: 'stop-4',
+      name: '롯데몰 청량리',
+      address: '서울 동대문구 왕산로 214 (롯데백화점 · 커넥트플레이스)',
+      category: 'shop',
+      startTime: '17:30',
+      endTime: '18:45',
+      lat: 37.580115,
+      lng: 127.04731,
+      memo: '영화 여운 얘기하면서 롯데몰·백화점 여유롭게 구경!',
+      bubble: '롯데몰 구경하면서 아이쇼핑 중 🛍️✨',
+      walkBubble: '19시 맞춰 울솔로 술 마시러 걸어가는 중 🍶',
+    },
+    {
+      id: 'stop-5',
       name: '울솔 (동대문구청)',
       address: '서울 동대문구 천호대로45가길 30, 1층',
-      category: 'food',
-      startTime: '17:45',
-      endTime: '19:30',
+      category: 'drink',
+      startTime: '19:00',
+      endTime: '21:30',
       lat: 37.575951,
       lng: 127.042411,
-      memo: '동대문구청 인근 울솔에서 영화 얘기 나누며 저녁 식사 (월~토 17:00~24:00)',
-      bubble: '울솔에서 맛있는 저녁 식사! 🍽️',
+      memo: '동대문구청 인근 울솔에서 오늘 데이트 마무리 술 한잔! 🍶',
+      bubble: '울솔에서 짠! 오늘 데이트 완벽하다 🍶💕',
       walkBubble: '다음 코스로 이동 중 🚶',
     },
   ],
 };
 
-// 기본 코스 실제 도보 경로 사전 내장 (초기 로딩 0ms, 오프라인/네트워크 지연에도 완벽 동작)
+// 기본 5스팟 코스 실제 도보 경로 사전 내장 (초기 로딩 0ms)
 const PREBAKED_LEGS = {
-  '37.580404,127.046138->37.580676,127.047695': {
-    distance: 151,
-    duration: 140,
+  '37.580404,127.046138->37.580947,127.045866': {
+    distance: 278,
+    duration: 222,
     coords: [
       [37.580404, 127.046138],
-      [37.580462, 127.046157],
       [37.580462, 127.046189],
-      [37.580431, 127.046238],
       [37.580383, 127.046313],
-      [37.580482, 127.046389],
       [37.580562, 127.046448],
       [37.580476, 127.046633],
+      [37.580757, 127.046844],
+      [37.580929, 127.046829],
+      [37.581128, 127.046886],
+      [37.581259, 127.046898],
+      [37.581438, 127.046636],
+      [37.581188, 127.046314],
+      [37.580988, 127.046064],
+      [37.580888, 127.045938],
+      [37.580947, 127.045866],
+    ],
+  },
+  '37.580947,127.045866->37.580676,127.047695': {
+    distance: 286,
+    duration: 229,
+    coords: [
+      [37.580947, 127.045866],
+      [37.580888, 127.045938],
+      [37.580988, 127.046064],
+      [37.581188, 127.046314],
+      [37.581438, 127.046636],
+      [37.581259, 127.046898],
+      [37.581128, 127.046886],
+      [37.580929, 127.046829],
+      [37.580757, 127.046844],
       [37.580527, 127.046671],
       [37.580453, 127.046943],
+      [37.580878, 127.047248],
       [37.580676, 127.047695],
     ],
   },
-  '37.580676,127.047695->37.575951,127.042411': {
-    distance: 976,
-    duration: 780,
+  '37.580676,127.047695->37.580115,127.047310': {
+    distance: 65,
+    duration: 52,
     coords: [
       [37.580676, 127.047695],
-      [37.580878, 127.047248],
+      [37.580638, 127.047776],
+      [37.58038, 127.04758],
+      [37.580135, 127.047397],
+      [37.580115, 127.04731],
+    ],
+  },
+  '37.580115,127.047310->37.575951,127.042411': {
+    distance: 970,
+    duration: 776,
+    coords: [
+      [37.580115, 127.04731],
+      [37.580168, 127.047103],
+      [37.580291, 127.046827],
       [37.580453, 127.046943],
       [37.580527, 127.046671],
       [37.580476, 127.046633],
@@ -275,6 +341,7 @@ function encodeCourseToHash(course) {
       m: s.memo || '',
       b: s.bubble || '',
       wb: s.walkBubble || '',
+      tk: s.ticket || undefined,
     })),
   };
   const json = JSON.stringify(compact);
@@ -301,13 +368,14 @@ function decodeCourseFromHash(hashStr) {
         name: s.n,
         address: s.a || '',
         category: CATEGORY_META[s.c] ? s.c : 'etc',
-        startTime: s.st || '14:00',
-        endTime: s.et || '15:00',
+        startTime: s.st || '13:30',
+        endTime: s.et || '14:30',
         lat: Number(s.la),
         lng: Number(s.ln),
         memo: s.m || '',
         bubble: s.b || '',
         walkBubble: s.wb || '',
+        ticket: s.tk || undefined,
       })),
     };
   } catch {
@@ -718,23 +786,13 @@ function renderCourseOnMap() {
   const multiCoords = state.legs.map((l) => l.coords);
   baseRouteLayer.setLatLngs(multiCoords);
 
-  // Render numbered stop markers (auto-offset labels when adjacent stops are very close)
+  // Render numbered stop markers (compact when inactive, full name when active)
   state.course.stops.forEach((stop, idx) => {
     const meta = CATEGORY_META[stop.category] || CATEGORY_META.etc;
-    let dx = 0;
-    let dy = 0;
-    for (let j = 0; j < idx; j++) {
-      const other = state.course.stops[j];
-      const dist = haversineMeters([stop.lat, stop.lng], [other.lat, other.lng]);
-      if (dist < 260) {
-        dx += stop.lng >= other.lng ? 26 : -26;
-        dy -= 26;
-      }
-    }
     const html = `
-      <div class="stop-pin" data-stop-idx="${idx}" style="--pin-dx:${dx}px; --pin-dy:${dy}px;">
+      <div class="stop-pin" data-stop-idx="${idx}">
         <span class="stop-num">${idx + 1}</span>
-        <span class="stop-label">${meta.icon} ${escapeHtml(stop.name)}</span>
+        <span class="stop-label"><span>${meta.icon}</span><span class="stop-name-text">${escapeHtml(stop.name)}</span></span>
       </div>
     `;
     const icon = L.divIcon({
@@ -818,8 +876,8 @@ function renderIntroSheet() {
   const stops = state.course.stops;
   const totalDist = state.legs.reduce((sum, l) => sum + (l ? l.distance : 0), 0);
   const totalDurSec = state.legs.reduce((sum, l) => sum + (l ? l.duration : 0), 0);
-  const firstTime = stops[0]?.startTime || '14:00';
-  const lastTime = stops[stops.length - 1]?.endTime || '19:30';
+  const firstTime = stops[0]?.startTime || '13:30';
+  const lastTime = stops[stops.length - 1]?.endTime || '21:30';
 
   el.introCourseTitle.textContent = state.course.title;
   el.introStats.innerHTML = `
@@ -832,6 +890,15 @@ function renderIntroSheet() {
   stops.forEach((s, i) => {
     const meta = CATEGORY_META[s.category] || CATEGORY_META.etc;
     const isLast = i === stops.length - 1;
+    const ticketHtml = s.ticket
+      ? `
+        <div class="itinerary-ticket">
+          ${s.ticket.movie ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">영화</span>🎬 ${escapeHtml(s.ticket.movie)}</span>` : ''}
+          ${s.ticket.hall ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">상영관</span>${escapeHtml(s.ticket.hall)}</span>` : ''}
+          ${s.ticket.seats ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">좌석</span>${escapeHtml(s.ticket.seats)}</span>` : ''}
+        </div>
+      `
+      : '';
     html += `
       <div class="itinerary-item">
         <div class="itinerary-rail">
@@ -845,7 +912,8 @@ function renderIntroSheet() {
           </div>
           <h4 class="itinerary-name">${escapeHtml(s.name)}</h4>
           ${s.address ? `<p class="itinerary-addr">${escapeHtml(s.address)}</p>` : ''}
-          ${s.memo ? `<p class="itinerary-memo">${escapeHtml(s.memo)}</p>` : ''}
+          ${ticketHtml}
+          ${s.memo && !s.ticket ? `<p class="itinerary-memo">${escapeHtml(s.memo)}</p>` : ''}
         </div>
       </div>
     `;
@@ -899,6 +967,8 @@ function updateSimulationFrame(progress, allowPan = true) {
     el.phaseBadge.textContent = `🚶 이동 중 · ${formatDistance(snap.leg.distance)}`;
     el.timeRangeLabel.textContent = `${snap.fromStop.endTime} → ${snap.toStop.startTime}`;
     el.activePlaceName.textContent = `${snap.fromStop.name} → ${snap.toStop.name}`;
+    el.activeTicketStrip.classList.add('hidden');
+    el.activeTicketStrip.innerHTML = '';
     el.activePlaceMemo.textContent = `${formatWalkMin(snap.leg.duration, snap.leg.distance)} · 실제 도보 경로를 따라 이동 중`;
     updateExternalMapLinks(snap.toStop);
     highlightActiveStop(snap.toIndex, snap.fromIndex);
@@ -919,7 +989,20 @@ function updateSimulationFrame(progress, allowPan = true) {
     el.phaseBadge.textContent = `${meta.icon} ${meta.label}`;
     el.timeRangeLabel.textContent = `${snap.stop.startTime} ~ ${snap.stop.endTime}`;
     el.activePlaceName.textContent = snap.stop.name;
-    el.activePlaceMemo.textContent = snap.stop.memo || snap.stop.address || '즐거운 데이트 시간 💕';
+    if (snap.stop.ticket) {
+      const tk = snap.stop.ticket;
+      el.activeTicketStrip.innerHTML = `
+        ${tk.movie ? `<span class="ticket-pill accent">🎬 ${escapeHtml(tk.movie)}</span>` : ''}
+        ${tk.hall ? `<span class="ticket-pill">${escapeHtml(tk.hall)}</span>` : ''}
+        ${tk.seats ? `<span class="ticket-pill">좌석 ${escapeHtml(tk.seats)}</span>` : ''}
+      `;
+      el.activeTicketStrip.classList.remove('hidden');
+      el.activePlaceMemo.textContent = snap.stop.address || '';
+    } else {
+      el.activeTicketStrip.classList.add('hidden');
+      el.activeTicketStrip.innerHTML = '';
+      el.activePlaceMemo.textContent = snap.stop.memo || snap.stop.address || '즐거운 데이트 시간 💕';
+    }
     updateExternalMapLinks(snap.stop);
     highlightActiveStop(snap.stopIndex, snap.stopIndex - 1);
   }
@@ -1308,6 +1391,7 @@ function cacheDom() {
   el.phaseBadge = document.getElementById('phase-badge');
   el.timeRangeLabel = document.getElementById('time-range-label');
   el.activePlaceName = document.getElementById('active-place-name');
+  el.activeTicketStrip = document.getElementById('active-ticket-strip');
   el.activePlaceMemo = document.getElementById('active-place-memo');
   el.linkKakao = document.getElementById('link-kakao-map');
   el.linkNaver = document.getElementById('link-naver-map');
