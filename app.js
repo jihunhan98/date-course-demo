@@ -718,11 +718,21 @@ function renderCourseOnMap() {
   const multiCoords = state.legs.map((l) => l.coords);
   baseRouteLayer.setLatLngs(multiCoords);
 
-  // Render numbered stop markers
+  // Render numbered stop markers (auto-offset labels when adjacent stops are very close)
   state.course.stops.forEach((stop, idx) => {
     const meta = CATEGORY_META[stop.category] || CATEGORY_META.etc;
+    let dx = 0;
+    let dy = 0;
+    for (let j = 0; j < idx; j++) {
+      const other = state.course.stops[j];
+      const dist = haversineMeters([stop.lat, stop.lng], [other.lat, other.lng]);
+      if (dist < 260) {
+        dx += stop.lng >= other.lng ? 26 : -26;
+        dy -= 26;
+      }
+    }
     const html = `
-      <div class="stop-pin" data-stop-idx="${idx}">
+      <div class="stop-pin" data-stop-idx="${idx}" style="--pin-dx:${dx}px; --pin-dy:${dy}px;">
         <span class="stop-num">${idx + 1}</span>
         <span class="stop-label">${meta.icon} ${escapeHtml(stop.name)}</span>
       </div>
@@ -758,9 +768,9 @@ function fitMapToCourse() {
   }
   const bounds = L.latLngBounds(pts);
   map.fitBounds(bounds, {
-    paddingTopLeft: [44, 96],
-    paddingBottomRight: [44, 240],
-    maxZoom: 17,
+    paddingTopLeft: [68, 112],
+    paddingBottomRight: [68, 255],
+    maxZoom: 16,
   });
 }
 
