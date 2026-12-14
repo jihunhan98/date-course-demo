@@ -1,0 +1,9 @@
+{
+  "name": "우리의 데이트 코스",
+  "short_name": "데이트코스",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFBF8",
+  "theme_color": "#F45D7A",
+  "description": "시간대별 타임라인과 커플 캐릭터 길찾기 애니메이션으로 보는 모바일 데이트 코스 시뮬레이터"
+}
