@@ -1,9 +1,9 @@
 {
-  "name": "우리의 데이트 로그",
-  "short_name": "데이트로그",
+  "name": "코스 로그",
+  "short_name": "코스로그",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#FFFBF8",
-  "theme_color": "#F45D7A",
-  "description": "데이트 전 플래너 시뮬레이션부터 데이트 후 날짜별 사진·영상·지도 추억 아카이브까지"
+  "background_color": "#F7F8FA",
+  "theme_color": "#18181B",
+  "description": "일정 계획 시뮬레이션과 날짜별 방문 기록·사진 아카이브"
 }

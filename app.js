@@ -1,18 +1,18 @@
 /* =========================================================
-   우리의 데이트 로그 (DateLog) · 플래너 & 추억 아카이브 앱
+   코스로그 (CourseLog) · 일정 플래너 & 방문 기록 앱
    ========================================================= */
 
 import { DataService, SupabaseStore, loadConfig, saveConfig } from './db.js';
 
 const CATEGORY_META = {
-  meet: { label: '만남', icon: '👋', defaultBubble: '여기서 만났다! 오늘 데이트 시작 💕' },
-  food: { label: '식사', icon: '🍜', defaultBubble: '맛있는 식사 시간! 냠냠 😋' },
-  movie: { label: '영화', icon: '🎬', defaultBubble: '팝콘 먹으며 영화 관람 중 🍿' },
-  shop: { label: '쇼핑', icon: '🛍️', defaultBubble: '같이 구경하는 재미 🛍️' },
-  drink: { label: '술 한잔', icon: '🍶', defaultBubble: '분위기 좋게 술 한잔 짠! 🍶' },
-  cafe: { label: '카페', icon: '☕', defaultBubble: '달달한 커피랑 디저트 타임 ☕' },
-  walk: { label: '산책', icon: '🌿', defaultBubble: '손잡고 여유롭게 산책 중 🌿' },
-  etc: { label: '스팟', icon: '📍', defaultBubble: '여기서 즐거운 시간 보내는 중 ✨' },
+  meet: { label: '만남', defaultBubble: '출발 지점 도착' },
+  food: { label: '식사', defaultBubble: '식사 중' },
+  movie: { label: '영화', defaultBubble: '영화 관람 중' },
+  shop: { label: '쇼핑', defaultBubble: '구경 중' },
+  drink: { label: '술/바', defaultBubble: '저녁 한잔' },
+  cafe: { label: '카페', defaultBubble: '카페 휴식' },
+  walk: { label: '산책', defaultBubble: '산책 중' },
+  etc: { label: '장소', defaultBubble: '체류 중' },
 };
 
 const PREBAKED_LEGS = {
@@ -117,7 +117,7 @@ function createDefaultSeedDate() {
   return {
     id: 'date-cheongnyangni-dune3',
     dateStr: '2026-12-15',
-    title: '청량리 듄3 · 울솔 데이트',
+    title: '청량리 · 동대문 코스',
     status: 'planned',
     review: '',
     rating: 5,
@@ -125,28 +125,28 @@ function createDefaultSeedDate() {
       {
         id: 'stop-1',
         name: '청량리역',
-        address: '서울 동대문구 왕산로 214 (청량리역 앞)',
+        address: '서울 동대문구 왕산로 214',
         category: 'meet',
         startTime: '13:30',
         endTime: '13:35',
         lat: 37.580404,
         lng: 127.046138,
-        memo: '13:30 청량리역에서 만나서 바로 마라탕 먹으러 출발!',
-        bubble: '13:30 청량리역 도착! 반가워 👋',
-        walkBubble: '탕화쿵푸마라탕 먹으러 고고! 🍜',
+        memo: '청량리역 앞 만남',
+        bubble: '청량리역 도착',
+        walkBubble: '탕화쿵푸 이동 중',
       },
       {
         id: 'stop-2',
         name: '탕화쿵푸마라탕 청량리역점',
-        address: '서울 동대문구 왕산로 209, 2층 (청량리역 3번출구 앞)',
+        address: '서울 동대문구 왕산로 209, 2층',
         category: 'food',
         startTime: '13:40',
         endTime: '14:35',
         lat: 37.580947,
         lng: 127.045866,
-        memo: '영화 보기 전에 든든하게 마라탕 & 꿔바로우 한 그릇!',
-        bubble: '탕화쿵푸 마라탕 호로록 🍜🔥',
-        walkBubble: '배부르다! 듄3 보러 롯데시네마로 🎬',
+        memo: '영화 전 마라탕 식사',
+        bubble: '마라탕 식사 중',
+        walkBubble: '롯데시네마 이동 중',
       },
       {
         id: 'stop-3',
@@ -158,22 +158,22 @@ function createDefaultSeedDate() {
         lat: 37.580676,
         lng: 127.047695,
         ticket: { movie: '듄 3', hall: '청량리 1관 LASER', seats: 'J17, J18' },
-        memo: '듄3 관람! (청량리 1관 LASER · 좌석 J17, J18)',
-        bubble: '1관 LASER에서 듄3 관람 중 🎬🍿',
-        walkBubble: '듄3 미쳤다!! 롯데몰 구경하러 고고 🛍️',
+        memo: '듄 3 · 청량리 1관 LASER · J17, J18',
+        bubble: '듄 3 관람 (1관 LASER)',
+        walkBubble: '롯데몰 이동 중',
       },
       {
         id: 'stop-4',
         name: '롯데몰 청량리',
-        address: '서울 동대문구 왕산로 214 (롯데백화점 · 커넥트플레이스)',
+        address: '서울 동대문구 왕산로 214',
         category: 'shop',
         startTime: '17:30',
         endTime: '18:45',
         lat: 37.580115,
         lng: 127.04731,
-        memo: '영화 여운 얘기하면서 롯데몰·백화점 여유롭게 구경!',
-        bubble: '롯데몰 구경하면서 아이쇼핑 중 🛍️✨',
-        walkBubble: '19시 맞춰 울솔로 술 마시러 걸어가는 중 🍶',
+        memo: '영화 끝나고 롯데몰 구경',
+        bubble: '롯데몰 구경 중',
+        walkBubble: '울솔로 도보 이동 중',
       },
       {
         id: 'stop-5',
@@ -184,62 +184,24 @@ function createDefaultSeedDate() {
         endTime: '21:30',
         lat: 37.575951,
         lng: 127.042411,
-        memo: '동대문구청 인근 울솔에서 오늘 데이트 마무리 술 한잔! 🍶',
-        bubble: '울솔에서 짠! 오늘 데이트 완벽하다 🍶💕',
-        walkBubble: '다음 코스로 이동 중 🚶',
+        memo: '동대문구청 인근 울솔에서 저녁 한잔',
+        bubble: '울솔 도착',
+        walkBubble: '이동 중',
       },
     ],
     routeLegs: [],
   };
 }
 
-const QUICK_PRESETS = {
-  'yongdu-park': {
-    name: '용두공원',
-    address: '서울 동대문구 용두동 (동대문구청 앞)',
-    category: 'walk',
-    lat: 37.57365,
-    lng: 127.0391,
-    memo: '식사 후 소화 겸 용두공원 산책 🌿',
-    bubble: '용두공원 산책하며 도란도란 🌿',
-  },
-  cheonggyecheon: {
-    name: '청계천 산책로',
-    address: '서울 동대문구 용두동 청계천변',
-    category: 'walk',
-    lat: 37.57155,
-    lng: 127.04195,
-    memo: '물소리 들으며 청계천 야경 산책 ✨',
-    bubble: '청계천 밤 산책 분위기 좋다 ✨',
-  },
-  'ddm-office': {
-    name: '동대문구청 광장',
-    address: '서울 동대문구 천호대로 145',
-    category: 'etc',
-    lat: 37.57431,
-    lng: 127.04004,
-    memo: '동대문구청 앞 광장 & 주변 거리 구경',
-    bubble: '동대문구청 도착! 📍',
-  },
-  'starbucks-cnr': {
-    name: '청량리 카페 타임',
-    address: '서울 동대문구 왕산로 인근',
-    category: 'cafe',
-    lat: 37.58002,
-    lng: 127.0457,
-    memo: '커피 한 잔 마시며 여유롭게 수다 떨기 ☕',
-    bubble: '달달한 커피 마시며 수다 중 ☕',
-  },
-};
-
-/* ---------- Application State ---------- */
+/* ---------- State ---------- */
 
 const state = {
   activeTab: 'map',
+  historyView: 'list', // 'list' | 'allmap'
   dates: [],
   allMedia: [],
   currentDate: null,
-  currentMedia: [], // media items belonging to currentDate
+  currentMedia: [],
   draftDate: null,
   legs: [],
   segments: [],
@@ -248,18 +210,15 @@ const state = {
   isPlaying: false,
   speed: 1,
   followCouple: true,
-  mapStyle: 'osm',
   isPickingOnMap: false,
   lastFrameTs: 0,
   lastPanTs: 0,
   lastFaceLeft: false,
-  activeStopIdForMedia: null,
-  // Calendar / History state
+  activeStopId: null,
   calYear: 2026,
-  calMonth: 11, // 0-indexed -> December 2026
+  calMonth: 11,
   calSelectedDate: null,
   historyFilter: 'all',
-  // Lightbox state
   lightboxItems: [],
   lightboxIndex: 0,
 };
@@ -267,7 +226,6 @@ const state = {
 let map;
 let footprintsMap = null;
 let footprintMarkers = [];
-let tileLayers = {};
 let baseRouteLayer;
 let progressRouteLayer;
 let stopMarkers = [];
@@ -283,19 +241,15 @@ function clone(obj) {
 
 function todayIso() {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function formatDateKorean(isoStr) {
   if (!isoStr) return '';
-  const parts = isoStr.split('-').map(Number);
-  if (parts.length !== 3) return isoStr;
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  const [y, m, day] = isoStr.split('-').map(Number);
+  if (!y || !m || !day) return isoStr;
   const days = ['일', '월', '화', '수', '목', '금', '토'];
-  return `${parts[0]}.${String(parts[1]).padStart(2, '0')}.${String(parts[2]).padStart(2, '0')} (${days[d.getDay()]})`;
+  return `${y}.${String(m).padStart(2, '0')}.${String(day).padStart(2, '0')} (${days[new Date(y, m - 1, day).getDay()]})`;
 }
 
 function parseMinutes(hhmm) {
@@ -318,9 +272,7 @@ function haversineMeters(a, b) {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const dLat = toRad(b[0] - a[0]);
   const dLng = toRad(b[1] - a[1]);
-  const lat1 = toRad(a[0]);
-  const lat2 = toRad(b[0]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
@@ -332,7 +284,7 @@ function formatDistance(meters) {
 
 function formatWalkMin(seconds, meters) {
   const mins = seconds ? Math.max(1, Math.round(seconds / 60)) : Math.max(1, Math.round((meters || 80) / 70));
-  return `도보 약 ${mins}분`;
+  return `도보 ${mins}분`;
 }
 
 function coordKey(a, b) {
@@ -351,7 +303,7 @@ function showToast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.toast.classList.remove('show'), 2500);
+  showToast._timer = setTimeout(() => el.toast.classList.remove('show'), 2200);
 }
 
 /* ---------- Share URL Codec ---------- */
@@ -388,14 +340,13 @@ function decodeDateFromHash(hashStr) {
     if (!clean) return null;
     let b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
-    const bin = atob(b64);
-    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
     const parsed = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || !Array.isArray(parsed.s) || parsed.s.length < 1) return null;
     return {
       id: `date-shared-${Date.now()}`,
       dateStr: parsed.d || todayIso(),
-      title: parsed.t || '공유받은 데이트 코스',
+      title: parsed.t || '공유 코스',
       status: parsed.st === 'completed' ? 'completed' : 'planned',
       review: parsed.rv || '',
       rating: 5,
@@ -420,7 +371,7 @@ function decodeDateFromHash(hashStr) {
   }
 }
 
-/* ---------- Routing (Cached -> Pre-baked -> Live OSRM) ---------- */
+/* ---------- Routing ---------- */
 
 function buildLegGeometryMeta(coords, distance, duration) {
   const cumDist = [0];
@@ -506,7 +457,7 @@ async function computeLegsForDate(dateObj) {
   }
 }
 
-/* ---------- Timeline Simulation Engine ---------- */
+/* ---------- Timeline Simulation ---------- */
 
 function buildTimelineSegments() {
   const stops = state.currentDate?.stops || [];
@@ -515,29 +466,20 @@ function buildTimelineSegments() {
 
   for (let i = 0; i < stops.length; i++) {
     const stop = stops[i];
-    const stayDurSec = 3.2;
+    const stayDurSec = 3.0;
     const startMin = parseMinutes(stop.startTime);
     const endMin = Math.max(startMin + 5, parseMinutes(stop.endTime));
 
-    segs.push({
-      type: 'stay',
-      stopIndex: i,
-      startW: cursor,
-      endW: cursor + stayDurSec,
-      weight: stayDurSec,
-      startMin,
-      endMin,
-    });
+    segs.push({ type: 'stay', stopIndex: i, startW: cursor, endW: cursor + stayDurSec, weight: stayDurSec, startMin, endMin });
     cursor += stayDurSec;
 
     if (i < stops.length - 1) {
       const leg = state.legs[i];
       const nextStop = stops[i + 1];
       const dist = leg ? leg.distance : 300;
-      const walkDurSec = Math.min(9.5, Math.max(3.6, 3.0 + (dist / 1000) * 5.6));
+      const walkDurSec = Math.min(9.0, Math.max(3.5, 2.8 + (dist / 1000) * 5.5));
       const walkStartMin = endMin;
       const walkEndMin = Math.max(walkStartMin + 2, parseMinutes(nextStop.startTime));
-
       segs.push({
         type: 'walk',
         fromIndex: i,
@@ -604,9 +546,7 @@ function evaluateTimeline(progress) {
   if (seg.type === 'stay') {
     const stop = stops[seg.stopIndex];
     const traveled = [];
-    for (let i = 0; i < seg.stopIndex; i++) {
-      if (state.legs[i]) traveled.push(state.legs[i].coords);
-    }
+    for (let i = 0; i < seg.stopIndex; i++) if (state.legs[i]) traveled.push(state.legs[i].coords);
     return { mode: 'stay', stopIndex: seg.stopIndex, stop, lat: stop.lat, lng: stop.lng, dx: 0, currentMin, traveledMulti: traveled };
   }
 
@@ -615,9 +555,7 @@ function evaluateTimeline(progress) {
   const leg = state.legs[seg.legIndex];
   const sample = sampleAlongLeg(leg, localT);
   const traveled = [];
-  for (let i = 0; i < seg.legIndex; i++) {
-    if (state.legs[i]) traveled.push(state.legs[i].coords);
-  }
+  for (let i = 0; i < seg.legIndex; i++) if (state.legs[i]) traveled.push(state.legs[i].coords);
   traveled.push(sample.partial);
   return {
     mode: 'walk',
@@ -634,48 +572,22 @@ function evaluateTimeline(progress) {
   };
 }
 
-/* ---------- Couple Character SVG ---------- */
+/* ---------- Minimalist Modern 2-Person Walker SVG ---------- */
 
-function createCoupleIconHtml() {
+function createWalkerIconHtml() {
   return `
-    <div id="couple-stage" class="couple-stage is-staying">
-      <div id="couple-bubble" class="couple-bubble">오늘 데이트 시작! 💕</div>
-      <div id="couple-activity" class="activity-float">👋</div>
+    <div id="couple-stage" class="couple-stage">
+      <div id="couple-bubble" class="couple-bubble">청량리역 도착</div>
       <div class="couple-avatar">
         <div class="couple-avatar-inner">
-          <svg viewBox="0 0 88 84" width="58" height="58" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M44 12 C44 9 40 7 38 9.5 C36 12 39 15.5 44 19 C49 15.5 52 12 50 9.5 C48 7 44 9 44 12 Z" fill="#F45D7A"/>
-            <g>
-              <line x1="25" y1="67" x2="23" y2="78" stroke="#2D3548" stroke-width="4.2" stroke-linecap="round"/>
-              <line x1="33" y1="67" x2="35" y2="78" stroke="#2D3548" stroke-width="4.2" stroke-linecap="round"/>
-              <rect x="19" y="45" width="20" height="24" rx="9" fill="#FF758F"/>
-              <path d="M37 54 Q43 56 46 54" stroke="#FFD6BA" stroke-width="4" stroke-linecap="round" fill="none"/>
-              <circle cx="29" cy="31" r="14.5" fill="#3B2B2B"/>
-              <rect x="15.5" y="30" width="27" height="14" rx="7" fill="#3B2B2B"/>
-              <circle cx="29" cy="32" r="12" fill="#FFE0C8"/>
-              <path d="M17 30 Q23 20 29 24 Q35 20 41 30 Q35 26 29 27 Q23 26 17 30 Z" fill="#3B2B2B"/>
-              <circle cx="25" cy="33.5" r="1.5" fill="#1E2430"/>
-              <circle cx="33" cy="33.5" r="1.5" fill="#1E2430"/>
-              <ellipse cx="22.5" cy="36.2" rx="2.3" ry="1.3" fill="#FF9AA8" opacity="0.75"/>
-              <ellipse cx="35.5" cy="36.2" rx="2.3" ry="1.3" fill="#FF9AA8" opacity="0.75"/>
-              <path d="M27 37 Q29 39 31 37" stroke="#C96B70" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            </g>
-            <g>
-              <line x1="55" y1="67" x2="53" y2="78" stroke="#1E293B" stroke-width="4.2" stroke-linecap="round"/>
-              <line x1="63" y1="67" x2="65" y2="78" stroke="#1E293B" stroke-width="4.2" stroke-linecap="round"/>
-              <rect x="49" y="44" width="20" height="25" rx="9" fill="#334155"/>
-              <rect x="55" y="46" width="8" height="22" rx="3" fill="#FFFBF8"/>
-              <path d="M51 54 Q46 56 44 54" stroke="#FFD6BA" stroke-width="4" stroke-linecap="round" fill="none"/>
-              <circle cx="59" cy="29" r="13.5" fill="#232733"/>
-              <circle cx="59" cy="31.5" r="12" fill="#FFE0C8"/>
-              <path d="M47 28 Q53 18 61 20 Q69 20 71 29 Q64 25 58 26 Q52 25 47 28 Z" fill="#232733"/>
-              <circle cx="55" cy="33" r="1.5" fill="#1E2430"/>
-              <circle cx="63" cy="33" r="1.5" fill="#1E2430"/>
-              <ellipse cx="52.5" cy="35.8" rx="2.2" ry="1.2" fill="#FF9AA8" opacity="0.6"/>
-              <ellipse cx="65.5" cy="35.8" rx="2.2" ry="1.2" fill="#FF9AA8" opacity="0.6"/>
-              <path d="M57 36.5 Q59 38.5 61 36.5" stroke="#C96B70" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            </g>
-            <circle cx="44" cy="54.5" r="3" fill="#FFD6BA"/>
+          <svg viewBox="0 0 64 64" width="48" height="48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" fill="#18181B" stroke="#FFFFFF" stroke-width="3.5"/>
+            <!-- Person A (Left, slate/white) -->
+            <circle cx="24" cy="22" r="5.2" fill="#FFFFFF"/>
+            <path d="M16 42 C16 34 19 30 24 30 C29 30 32 34 32 42" fill="#FFFFFF"/>
+            <!-- Person B (Right, cobalt accent) -->
+            <circle cx="40" cy="23.5" r="4.8" fill="#93C5FD"/>
+            <path d="M33 42 C33 35 35.8 31.5 40 31.5 C44.2 31.5 47 35 47 42" fill="#60A5FA"/>
           </svg>
         </div>
       </div>
@@ -684,7 +596,7 @@ function createCoupleIconHtml() {
   `;
 }
 
-/* ---------- Map Initialization & Rendering ---------- */
+/* ---------- Map Setup & Rendering ---------- */
 
 function initMap() {
   map = L.map('map', {
@@ -694,31 +606,23 @@ function initMap() {
     attributionControl: true,
   });
 
-  tileLayers = {
-    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }),
-    clean: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-      subdomains: 'abcd',
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-    }),
-  };
-  tileLayers.osm.addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap',
+  }).addTo(map);
 
   baseRouteLayer = L.polyline([], {
     color: '#94A3B8',
-    weight: 5,
+    weight: 4.5,
     opacity: 0.72,
-    dashArray: '8 9',
+    dashArray: '7 8',
     lineCap: 'round',
     lineJoin: 'round',
   }).addTo(map);
 
   progressRouteLayer = L.polyline([], {
-    color: '#F45D7A',
-    weight: 6,
+    color: '#2563EB',
+    weight: 5.5,
     opacity: 0.96,
     lineCap: 'round',
     lineJoin: 'round',
@@ -727,7 +631,7 @@ function initMap() {
   coupleMarker = L.marker([37.580404, 127.046138], {
     icon: L.divIcon({
       className: 'couple-marker-wrap',
-      html: createCoupleIconHtml(),
+      html: createWalkerIconHtml(),
       iconSize: [0, 0],
       iconAnchor: [0, 0],
     }),
@@ -755,12 +659,12 @@ function renderCourseOnMap() {
 
   const stops = state.currentDate?.stops || [];
   stops.forEach((stop, idx) => {
-    const meta = CATEGORY_META[stop.category] || CATEGORY_META.etc;
     const hasMedia = state.currentMedia.some((m) => m.stopId === stop.id);
     const html = `
       <div class="stop-pin" data-stop-idx="${idx}">
         <span class="stop-num">${idx + 1}</span>
-        <span class="stop-label"><span>${meta.icon}</span><span class="stop-name-text">${escapeHtml(stop.name)}</span>${hasMedia ? '<span class="stop-photo-dot" title="사진/영상 있음"></span>' : ''}</span>
+        <span class="stop-name-text">${escapeHtml(stop.name)}</span>
+        ${hasMedia ? '<span class="stop-photo-dot" title="사진 있음"></span>' : ''}
       </div>
     `;
     const marker = L.marker([stop.lat, stop.lng], {
@@ -785,15 +689,15 @@ function fitMapToCourse() {
     return;
   }
   map.fitBounds(L.latLngBounds(pts), {
-    paddingTopLeft: [64, 108],
-    paddingBottomRight: [64, 275],
+    paddingTopLeft: [56, 98],
+    paddingBottomRight: [56, 200],
     maxZoom: 16,
   });
 }
 
-/* ---------- Map UI & Dock Sync ---------- */
+/* ---------- Header, Ticks & Dock Sync ---------- */
 
-function renderHeaderAndChips() {
+function renderHeaderAndTicks() {
   const d = state.currentDate;
   if (!d) return;
   const stops = d.stops || [];
@@ -801,51 +705,24 @@ function renderHeaderAndChips() {
   el.headerTitle.textContent = d.title;
   el.headerMeta.textContent = `${d.dateStr.replace(/-/g, '.')} · ${statusTxt} · ${stops.length}곳`;
 
-  el.stopChips.innerHTML = stops
-    .map((s, i) => {
-      const meta = CATEGORY_META[s.category] || CATEGORY_META.etc;
-      const mCount = state.currentMedia.filter((m) => m.stopId === s.id).length;
-      return `
-        <button type="button" class="stop-chip" data-jump-stop="${i}">
-          <span>${i + 1}. ${meta.icon} ${escapeHtml(s.name)}</span>
-          <span class="stop-chip-time">${escapeHtml(s.startTime)}${mCount ? ` · 📷${mCount}` : ''}</span>
-        </button>
-      `;
-    })
-    .join('');
-
-  el.stopChips.querySelectorAll('[data-jump-stop]').forEach((btn) => {
-    btn.addEventListener('click', () => jumpToStop(Number(btn.getAttribute('data-jump-stop'))));
-  });
-
   const staySegs = state.segments.filter((s) => s.type === 'stay');
   el.scrubberTicks.innerHTML = staySegs
-    .map((seg, i) => `<span class="tick-dot" data-tick-idx="${i}" style="left:${((seg.startW / state.totalWeight) * 100).toFixed(2)}%;"></span>`)
-    .join('');
-}
-
-function renderDockMediaForStop(stopId) {
-  state.activeStopIdForMedia = stopId;
-  const items = state.currentMedia.filter((m) => m.stopId === stopId);
-  if (items.length === 0) {
-    el.dockMediaThumbs.innerHTML = `<span style="font-size:11px; color:var(--ink-tertiary); font-weight:600; white-space:nowrap;">이 스팟의 추억 사진·짧은 영상을 올려보세요</span>`;
-    return;
-  }
-  el.dockMediaThumbs.innerHTML = items
-    .map((m, idx) => {
-      const inner =
-        m.mediaType === 'video'
-          ? `<video src="${m.url}" muted playsinline></video><span class="media-video-badge">▶</span>`
-          : `<img src="${m.url}" alt="${escapeHtml(m.caption || '추억 사진')}" loading="lazy" />`;
-      return `<button type="button" class="media-thumb-btn" data-open-lb="${idx}" aria-label="추억 보기">${inner}</button>`;
+    .map((seg, i) => {
+      const pct = Math.min(97, Math.max(3, (seg.startW / state.totalWeight) * 100));
+      return `<button type="button" class="tick-btn" data-tick-idx="${i}" style="left:${pct.toFixed(2)}%;" title="${escapeHtml(stops[i]?.name || '')}">${i + 1}</button>`;
     })
     .join('');
 
-  el.dockMediaThumbs.querySelectorAll('[data-open-lb]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      openLightbox(items, Number(btn.getAttribute('data-open-lb')));
-    });
+  el.scrubberTicks.querySelectorAll('[data-tick-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => jumpToStop(Number(btn.getAttribute('data-tick-idx'))));
   });
+}
+
+function syncDockMediaCount(stopId) {
+  state.activeStopId = stopId;
+  const count = state.currentMedia.filter((m) => m.stopId === stopId).length;
+  el.dockMediaCount.textContent = count > 0 ? `사진 ${count}` : '사진';
+  el.btnDockMedia.classList.toggle('has-media', count > 0);
 }
 
 function updateSimulationFrame(progress, allowPan = true) {
@@ -862,66 +739,64 @@ function updateSimulationFrame(progress, allowPan = true) {
 
   const stageEl = document.getElementById('couple-stage');
   const bubbleEl = document.getElementById('couple-bubble');
-  const activityEl = document.getElementById('couple-activity');
 
   if (snap.mode === 'walk') {
     if (Math.abs(snap.dx) > 0.000008) state.lastFaceLeft = snap.dx < 0;
     if (stageEl) {
       stageEl.classList.add('is-walking');
-      stageEl.classList.remove('is-staying');
       stageEl.classList.toggle('face-left', state.lastFaceLeft);
     }
-    if (bubbleEl) bubbleEl.textContent = snap.fromStop.walkBubble || `${snap.toStop.name}(으)로 이동 중 🚶`;
-    if (activityEl) activityEl.textContent = '🚶';
+    if (bubbleEl) bubbleEl.textContent = snap.fromStop.walkBubble || `${snap.toStop.name} 이동 중`;
 
     el.phaseBadge.className = 'phase-badge walking';
-    el.phaseBadge.textContent = `🚶 이동 중 · ${formatDistance(snap.leg.distance)}`;
+    el.phaseBadge.textContent = `이동 · ${formatDistance(snap.leg.distance)}`;
     el.timeRangeLabel.textContent = `${snap.fromStop.endTime} → ${snap.toStop.startTime}`;
     el.activePlaceName.textContent = `${snap.fromStop.name} → ${snap.toStop.name}`;
     el.activeTicketStrip.classList.add('hidden');
     el.activeTicketStrip.innerHTML = '';
-    el.activePlaceMemo.textContent = `${formatWalkMin(snap.leg.duration, snap.leg.distance)} · 실제 도보 경로를 따라 이동 중`;
-    updateExternalMapLinks(snap.toStop);
+    el.activePlaceMemo.textContent = `${formatWalkMin(snap.leg.duration, snap.leg.distance)} · 도보 경로`;
+    updateExternalMapLink(snap.toStop);
     highlightActiveStop(snap.toIndex, snap.fromIndex);
-    if (state.activeStopIdForMedia !== snap.toStop.id) renderDockMediaForStop(snap.toStop.id);
+    syncDockMediaCount(snap.toStop.id);
   } else {
     const meta = CATEGORY_META[snap.stop.category] || CATEGORY_META.etc;
     if (stageEl) {
       stageEl.classList.remove('is-walking');
-      stageEl.classList.add('is-staying');
       stageEl.classList.remove('face-left');
     }
     if (bubbleEl) bubbleEl.textContent = snap.stop.bubble || meta.defaultBubble;
-    if (activityEl) activityEl.textContent = meta.icon;
 
     el.phaseBadge.className = 'phase-badge';
-    el.phaseBadge.textContent = `${meta.icon} ${meta.label}`;
-    el.timeRangeLabel.textContent = `${snap.stop.startTime} ~ ${snap.stop.endTime}`;
+    el.phaseBadge.textContent = meta.label;
+    el.timeRangeLabel.textContent = `${snap.stop.startTime} - ${snap.stop.endTime}`;
     el.activePlaceName.textContent = snap.stop.name;
 
     if (snap.stop.ticket && (snap.stop.ticket.movie || snap.stop.ticket.hall || snap.stop.ticket.seats)) {
       const tk = snap.stop.ticket;
       el.activeTicketStrip.innerHTML = `
-        ${tk.movie ? `<span class="ticket-pill accent">🎬 ${escapeHtml(tk.movie)}</span>` : ''}
+        ${tk.movie ? `<span class="ticket-pill accent">${escapeHtml(tk.movie)}</span>` : ''}
         ${tk.hall ? `<span class="ticket-pill">${escapeHtml(tk.hall)}</span>` : ''}
-        ${tk.seats ? `<span class="ticket-pill">좌석 ${escapeHtml(tk.seats)}</span>` : ''}
+        ${tk.seats ? `<span class="ticket-pill">${escapeHtml(tk.seats)}</span>` : ''}
       `;
       el.activeTicketStrip.classList.remove('hidden');
       el.activePlaceMemo.textContent = snap.stop.address || '';
     } else {
       el.activeTicketStrip.classList.add('hidden');
       el.activeTicketStrip.innerHTML = '';
-      el.activePlaceMemo.textContent = snap.stop.memo || snap.stop.address || '즐거운 데이트 시간 💕';
+      el.activePlaceMemo.textContent = snap.stop.memo || snap.stop.address || '';
     }
-    updateExternalMapLinks(snap.stop);
+    updateExternalMapLink(snap.stop);
     highlightActiveStop(snap.stopIndex, snap.stopIndex - 1);
-    if (state.activeStopIdForMedia !== snap.stop.id) renderDockMediaForStop(snap.stop.id);
+    syncDockMediaCount(snap.stop.id);
   }
 
   const staySegs = state.segments.filter((s) => s.type === 'stay');
-  el.scrubberTicks.querySelectorAll('.tick-dot').forEach((dot, i) => {
+  const activeIdx = snap.mode === 'stay' ? snap.stopIndex : snap.toIndex;
+  el.scrubberTicks.querySelectorAll('.tick-btn').forEach((btn, i) => {
     const seg = staySegs[i];
-    if (seg) dot.classList.toggle('passed', state.progress * state.totalWeight >= seg.startW - 0.01);
+    if (!seg) return;
+    btn.classList.toggle('passed', state.progress * state.totalWeight >= seg.startW - 0.01);
+    btn.classList.toggle('current', i === activeIdx);
   });
 
   if (allowPan && state.followCouple) {
@@ -929,16 +804,14 @@ function updateSimulationFrame(progress, allowPan = true) {
     if (now - state.lastPanTs > 420) {
       state.lastPanTs = now;
       const targetPt = map.project([snap.lat, snap.lng], map.getZoom());
-      targetPt.y += 75;
+      targetPt.y += 55;
       map.panTo(map.unproject(targetPt, map.getZoom()), { animate: true, duration: 0.45, easeLinearity: 0.35 });
     }
   }
 }
 
-function updateExternalMapLinks(stop) {
-  const q = encodeURIComponent(stop.name + (stop.address ? ' ' + stop.address.split(' ').slice(0, 2).join(' ') : ''));
+function updateExternalMapLink(stop) {
   el.linkKakao.href = `https://map.kakao.com/link/map/${encodeURIComponent(stop.name)},${stop.lat},${stop.lng}`;
-  el.linkNaver.href = `https://map.naver.com/p/search/${q}`;
 }
 
 function highlightActiveStop(activeIdx, visitedUpToIdx) {
@@ -949,16 +822,13 @@ function highlightActiveStop(activeIdx, visitedUpToIdx) {
     pin.classList.toggle('is-active', idx === activeIdx);
     pin.classList.toggle('is-visited', idx <= visitedUpToIdx);
   });
-  el.stopChips.querySelectorAll('.stop-chip').forEach((chip, idx) => {
-    chip.classList.toggle('active', idx === activeIdx);
-  });
 }
 
 function setPlaying(playing) {
   state.isPlaying = playing;
   el.playBtn.classList.toggle('playing', playing);
   el.playIcon.textContent = playing ? '⏸' : '▶';
-  el.playLabel.textContent = playing ? '일시정지' : state.progress >= 0.995 ? '다시 재생' : '코스 재생';
+  el.playLabel.textContent = playing ? '일시정지' : state.progress >= 0.995 ? '다시 재생' : '재생';
   if (playing) {
     if (state.progress >= 0.995) state.progress = 0;
     state.lastFrameTs = performance.now();
@@ -974,7 +844,7 @@ function animationLoop(ts) {
   if (nextProgress >= 1) {
     updateSimulationFrame(1, true);
     setPlaying(false);
-    showToast('💕 데이트 코스 시뮬레이션 완료!');
+    showToast('시뮬레이션 완료');
     return;
   }
   updateSimulationFrame(nextProgress, true);
@@ -1001,7 +871,96 @@ function setFollowCouple(enabled) {
   el.btnToggleFollow.classList.toggle('active', enabled);
 }
 
-/* ---------- Date Intro & Diary Sheet ---------- */
+/* ---------- Stop Media Sheet & Lightbox ---------- */
+
+function openMediaSheet(stopId) {
+  if (!state.currentDate) return;
+  const stop = state.currentDate.stops.find((s) => s.id === stopId) || state.currentDate.stops[0];
+  if (!stop) return;
+  state.activeStopId = stop.id;
+  el.mediaStopLabel.textContent = `${stop.name} (${stop.startTime} - ${stop.endTime})`;
+  const q = encodeURIComponent(stop.name + (stop.address ? ' ' + stop.address.split(' ').slice(0, 2).join(' ') : ''));
+  el.mediaLinkKakao.href = `https://map.kakao.com/link/map/${encodeURIComponent(stop.name)},${stop.lat},${stop.lng}`;
+  el.mediaLinkNaver.href = `https://map.naver.com/p/search/${q}`;
+
+  renderMediaSheetGrid();
+  el.mediaOverlay.classList.add('open');
+}
+
+function renderMediaSheetGrid() {
+  const items = state.currentMedia.filter((m) => m.stopId === state.activeStopId);
+  if (items.length === 0) {
+    el.mediaSheetGrid.innerHTML = `<div class="media-empty">등록된 사진이나 영상이 없습니다.<br>위 버튼으로 추가할 수 있습니다.</div>`;
+    return;
+  }
+  el.mediaSheetGrid.innerHTML = items
+    .map((m, idx) => {
+      const inner =
+        m.mediaType === 'video'
+          ? `<video src="${m.url}" muted playsinline></video><span class="media-video-badge">영상</span>`
+          : `<img src="${m.url}" alt="${escapeHtml(m.caption || '')}" loading="lazy" />`;
+      return `<button type="button" class="media-grid-item" data-open-lb="${idx}">${inner}</button>`;
+    })
+    .join('');
+
+  el.mediaSheetGrid.querySelectorAll('[data-open-lb]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(items, Number(btn.getAttribute('data-open-lb'))));
+  });
+}
+
+async function handleMediaUpload(files) {
+  if (!files || files.length === 0 || !state.currentDate) return;
+  const stopId = state.activeStopId || state.currentDate.stops[0]?.id;
+  if (!stopId) return;
+
+  showToast(`${files.length}개 파일 저장 중...`);
+  let uploaded = 0;
+  for (const file of Array.from(files)) {
+    try {
+      await DataService.addMedia({ dateId: state.currentDate.id, stopId, file, caption: '' });
+      uploaded++;
+    } catch (err) {
+      showToast(err.message || '업로드 실패');
+    }
+  }
+
+  if (uploaded > 0) {
+    state.currentMedia = await DataService.listMediaByDate(state.currentDate.id);
+    await refreshAllDatesList();
+    renderCourseOnMap();
+    renderHeaderAndTicks();
+    renderIntroSheet();
+    renderMediaSheetGrid();
+    syncDockMediaCount(stopId);
+    showToast(`${uploaded}개 저장 완료`);
+  }
+}
+
+function openLightbox(items, index = 0) {
+  if (!items || items.length === 0) return;
+  state.lightboxItems = items;
+  state.lightboxIndex = Math.max(0, Math.min(items.length - 1, index));
+  renderLightbox();
+  el.lightboxOverlay.classList.add('open');
+}
+
+function renderLightbox() {
+  const item = state.lightboxItems[state.lightboxIndex];
+  if (!item) return;
+  el.lightboxMeta.textContent = `${state.lightboxIndex + 1} / ${state.lightboxItems.length}`;
+  el.lightboxCaptionInput.value = item.caption || '';
+  el.lightboxStage.innerHTML =
+    item.mediaType === 'video'
+      ? `<video src="${item.url}" controls autoplay playsinline></video>`
+      : `<img src="${item.url}" alt="${escapeHtml(item.caption || '')}" />`;
+}
+
+function closeLightbox() {
+  el.lightboxOverlay.classList.remove('open');
+  el.lightboxStage.innerHTML = '';
+}
+
+/* ---------- Itinerary & Diary Sheet ---------- */
 
 function renderIntroSheet() {
   const d = state.currentDate;
@@ -1012,17 +971,17 @@ function renderIntroSheet() {
   const firstTime = stops[0]?.startTime || '13:30';
   const lastTime = stops[stops.length - 1]?.endTime || '21:30';
 
-  el.introDateBadge.textContent = `📅 ${formatDateKorean(d.dateStr)}`;
-  el.btnToggleStatus.className = `status-toggle-pill ${d.status}`;
-  el.btnToggleStatus.textContent = d.status === 'completed' ? '💕 완료됨 · 예정으로' : '📅 예정 · 완료로 전환';
+  el.introDateBadge.textContent = formatDateKorean(d.dateStr);
+  el.btnToggleStatus.className = `status-pill ${d.status}`;
+  el.btnToggleStatus.textContent = d.status === 'completed' ? '완료 · 예정으로' : '예정 · 완료 처리';
   el.introCourseTitle.textContent = d.title;
   el.inputDateReview.value = d.review || '';
 
   el.introStats.innerHTML = `
-    <span class="stat-pill">🕒 ${escapeHtml(firstTime)} ~ ${escapeHtml(lastTime)}</span>
-    <span class="stat-pill">📍 ${stops.length}곳</span>
-    <span class="stat-pill">🚶 ${formatDistance(totalDist)} · ${formatWalkMin(totalDurSec, totalDist)}</span>
-    <span class="stat-pill">📷 추억 ${state.currentMedia.length}개</span>
+    <span class="stat-pill">${escapeHtml(firstTime)} - ${escapeHtml(lastTime)}</span>
+    <span class="stat-pill">${stops.length}곳</span>
+    <span class="stat-pill">${formatDistance(totalDist)} (${formatWalkMin(totalDurSec, totalDist)})</span>
+    <span class="stat-pill">사진 ${state.currentMedia.length}</span>
   `;
 
   let html = '';
@@ -1032,18 +991,11 @@ function renderIntroSheet() {
     const stopMedia = state.currentMedia.filter((m) => m.stopId === s.id);
     const ticketHtml =
       s.ticket && (s.ticket.movie || s.ticket.hall || s.ticket.seats)
-        ? `
-        <div class="itinerary-ticket">
-          ${s.ticket.movie ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">영화/예약</span>🎬 ${escapeHtml(s.ticket.movie)}</span>` : ''}
-          ${s.ticket.hall ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">상영관</span>${escapeHtml(s.ticket.hall)}</span>` : ''}
-          ${s.ticket.seats ? `<span class="itinerary-ticket-item"><span class="itinerary-ticket-key">좌석</span>${escapeHtml(s.ticket.seats)}</span>` : ''}
-        </div>
-      `
+        ? `<div class="itinerary-ticket">${[s.ticket.movie, s.ticket.hall, s.ticket.seats].filter(Boolean).map((v) => `<span>${escapeHtml(v)}</span>`).join('<span>·</span>')}</div>`
         : '';
-
-    const mediaStripHtml =
+    const mediaHtml =
       stopMedia.length > 0
-        ? `<div class="history-thumbs" style="margin:8px 0 0;">${stopMedia
+        ? `<div class="history-thumbs" style="margin:7px 0 0;">${stopMedia
             .map((m) =>
               m.mediaType === 'video'
                 ? `<video class="history-thumb" src="${m.url}" muted playsinline data-intro-media="${m.id}"></video>`
@@ -1060,39 +1012,33 @@ function renderIntroSheet() {
         </div>
         <div class="itinerary-card">
           <div class="itinerary-top">
-            <span class="itinerary-time">${escapeHtml(s.startTime)} ~ ${escapeHtml(s.endTime)}</span>
-            <span style="font-size:11px; font-weight:700; color:var(--ink-secondary);">${meta.icon} ${meta.label}</span>
+            <span class="itinerary-time">${escapeHtml(s.startTime)} - ${escapeHtml(s.endTime)}</span>
+            <span style="font-size:11px; font-weight:700; color:var(--ink-tertiary);">${meta.label}</span>
           </div>
           <h4 class="itinerary-name">${escapeHtml(s.name)}</h4>
           ${s.address ? `<p class="itinerary-addr">${escapeHtml(s.address)}</p>` : ''}
           ${ticketHtml}
           ${s.memo && !ticketHtml ? `<p class="itinerary-memo">${escapeHtml(s.memo)}</p>` : ''}
-          ${mediaStripHtml}
+          ${mediaHtml}
         </div>
       </div>
     `;
     if (!isLast && state.legs[i]) {
       const leg = state.legs[i];
-      html += `
-        <div class="walk-connector">
-          <span>🚶 ${escapeHtml(stops[i + 1].name)}(으)로 이동</span>
-          <span>· ${formatDistance(leg.distance)} (${formatWalkMin(leg.duration, leg.distance)})</span>
-        </div>
-      `;
+      html += `<div class="walk-connector">도보 ${formatDistance(leg.distance)} · ${formatWalkMin(leg.duration, leg.distance)}</div>`;
     }
   });
   el.itineraryList.innerHTML = html;
 
   el.itineraryList.querySelectorAll('[data-intro-media]').forEach((node) => {
     node.addEventListener('click', () => {
-      const id = node.getAttribute('data-intro-media');
-      const idx = state.currentMedia.findIndex((m) => m.id === id);
+      const idx = state.currentMedia.findIndex((m) => m.id === node.getAttribute('data-intro-media'));
       if (idx >= 0) openLightbox(state.currentMedia, idx);
     });
   });
 }
 
-/* ---------- Load & Activate Date ---------- */
+/* ---------- Date Selection & Data Loading ---------- */
 
 async function selectDate(dateObj, { autoPlay = false, showIntro = false, switchToMap = false } = {}) {
   setPlaying(false);
@@ -1100,11 +1046,7 @@ async function selectDate(dateObj, { autoPlay = false, showIntro = false, switch
   state.currentMedia = await DataService.listMediaByDate(dateObj.id);
   state.legs = await computeLegsForDate(state.currentDate);
 
-  // Persist cached legs back if missing
-  if (
-    state.legs.length > 0 &&
-    (!dateObj.routeLegs || dateObj.routeLegs.length !== state.legs.length)
-  ) {
+  if (state.legs.length > 0 && (!dateObj.routeLegs || dateObj.routeLegs.length !== state.legs.length)) {
     state.currentDate.routeLegs = state.legs.map((l) => ({
       key: l.key,
       distance: l.distance,
@@ -1119,22 +1061,16 @@ async function selectDate(dateObj, { autoPlay = false, showIntro = false, switch
   if (switchToMap) switchTab('map');
 
   renderCourseOnMap();
-  renderHeaderAndChips();
+  renderHeaderAndTicks();
   renderIntroSheet();
   setFollowCouple(true);
   state.lastPanTs = 0;
-  state.activeStopIdForMedia = null;
   updateSimulationFrame(0, false);
 
-  if (showIntro) {
-    el.introOverlay.classList.add('open');
-  } else {
-    el.introOverlay.classList.remove('open');
-  }
+  if (showIntro) el.introOverlay.classList.add('open');
+  else el.introOverlay.classList.remove('open');
 
-  if (autoPlay) {
-    setTimeout(() => setPlaying(true), 280);
-  }
+  if (autoPlay) setTimeout(() => setPlaying(true), 250);
 }
 
 async function refreshAllDatesList() {
@@ -1142,11 +1078,17 @@ async function refreshAllDatesList() {
   state.allMedia = await DataService.listAllMedia();
 }
 
-/* ---------- Tab 2: Calendar & Date History ---------- */
+/* ---------- Tab 2: History (List + Cumulative Map) ---------- */
 
 function renderHistoryTab() {
-  renderCalendar();
-  renderDateHistoryList();
+  el.historyListPanel.classList.toggle('hidden', state.historyView !== 'list');
+  el.historyMapPanel.classList.toggle('hidden', state.historyView !== 'allmap');
+  if (state.historyView === 'list') {
+    renderCalendar();
+    renderDateHistoryList();
+  } else {
+    renderFootprintsMap();
+  }
 }
 
 function renderCalendar() {
@@ -1165,29 +1107,15 @@ function renderCalendar() {
   });
 
   let html = '';
-  for (let i = 0; i < firstDay; i++) {
-    html += `<div class="cal-cell empty"></div>`;
-  }
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const entries = byDate.get(iso) || [];
-    const dots = entries
-      .slice(0, 3)
-      .map((e) => `<span class="cal-dot ${e.status}"></span>`)
-      .join('');
-    const classes = [
-      'cal-cell',
-      iso === todayStr ? 'is-today' : '',
-      state.calSelectedDate === iso ? 'selected' : '',
-    ]
+    const dots = entries.slice(0, 3).map((e) => `<span class="cal-dot ${e.status}"></span>`).join('');
+    const classes = ['cal-cell', iso === todayStr ? 'is-today' : '', state.calSelectedDate === iso ? 'selected' : '']
       .filter(Boolean)
       .join(' ');
-    html += `
-      <button type="button" class="${classes}" data-cal-day="${iso}">
-        <span>${day}</span>
-        <span class="cal-dots">${dots}</span>
-      </button>
-    `;
+    html += `<button type="button" class="${classes}" data-cal-day="${iso}"><span>${day}</span><span class="cal-dots">${dots}</span></button>`;
   }
   el.calGrid.innerHTML = html;
 
@@ -1201,7 +1129,7 @@ function renderCalendar() {
 
   if (state.calSelectedDate) {
     el.calSelectedBar.classList.remove('hidden');
-    el.calSelectedText.textContent = `📅 ${formatDateKorean(state.calSelectedDate)}`;
+    el.calSelectedText.textContent = formatDateKorean(state.calSelectedDate);
   } else {
     el.calSelectedBar.classList.add('hidden');
   }
@@ -1209,20 +1137,14 @@ function renderCalendar() {
 
 function renderDateHistoryList() {
   let list = state.dates;
-  if (state.calSelectedDate) {
-    list = list.filter((d) => d.dateStr === state.calSelectedDate);
-  }
-  if (state.historyFilter !== 'all') {
-    list = list.filter((d) => d.status === state.historyFilter);
-  }
+  if (state.calSelectedDate) list = list.filter((d) => d.dateStr === state.calSelectedDate);
+  if (state.historyFilter !== 'all') list = list.filter((d) => d.status === state.historyFilter);
 
   if (list.length === 0) {
     el.dateHistoryList.innerHTML = `
-      <div class="card" style="text-align:center; padding:26px 16px;">
-        <div style="font-size:28px; margin-bottom:6px;">🗓️</div>
-        <div style="font-size:14px; font-weight:800; margin-bottom:4px;">해당 조건의 데이트 기록이 없어요</div>
-        <div style="font-size:12px; color:var(--ink-secondary); margin-bottom:12px;">새로운 데이트 계획을 추가하거나 과거 추억을 기록해 보세요!</div>
-        <button type="button" id="btn-empty-new-date" class="btn btn-primary btn-sm">+ 새 데이트 만들기</button>
+      <div class="card" style="text-align:center; padding:24px 16px;">
+        <div style="font-size:13.5px; font-weight:700; color:var(--ink-secondary); margin-bottom:10px;">등록된 일정이 없습니다.</div>
+        <button type="button" id="btn-empty-new-date" class="btn btn-dark btn-sm">+ 새 일정 만들기</button>
       </div>
     `;
     document.getElementById('btn-empty-new-date')?.addEventListener('click', () => openNewDateModal(state.calSelectedDate || todayIso()));
@@ -1234,9 +1156,7 @@ function renderDateHistoryList() {
       const media = state.allMedia.filter((m) => m.dateId === d.id);
       const totalDist = (d.routeLegs || []).reduce((sum, l) => sum + (l.distance || 0), 0);
       const isCurrent = state.currentDate?.id === d.id;
-      const stopPills = (d.stops || [])
-        .map((s) => `<span class="mini-stop-pill">${(CATEGORY_META[s.category] || CATEGORY_META.etc).icon} ${escapeHtml(s.name)}</span>`)
-        .join('');
+      const routeText = (d.stops || []).map((s) => escapeHtml(s.name)).join(' → ');
       const thumbsHtml =
         media.length > 0
           ? `<div class="history-thumbs">${media
@@ -1253,20 +1173,20 @@ function renderDateHistoryList() {
         <article class="history-card ${isCurrent ? 'is-current' : ''}">
           <div class="history-card-top">
             <span class="history-date-label">${escapeHtml(formatDateKorean(d.dateStr))}</span>
-            <button type="button" class="status-toggle-pill ${d.status}" data-toggle-card-status="${d.id}">
-              ${d.status === 'completed' ? '💕 완료 추억' : '📅 예정 플래너'}
+            <button type="button" class="status-pill ${d.status}" data-toggle-card-status="${d.id}">
+              ${d.status === 'completed' ? '완료' : '예정'}
             </button>
           </div>
           <h3 class="history-title">${escapeHtml(d.title)}</h3>
-          <div class="history-route-preview">${stopPills}</div>
-          ${d.review ? `<p class="history-review">“${escapeHtml(d.review)}”</p>` : ''}
+          <p class="history-route-line">${routeText}</p>
+          ${d.review ? `<p class="history-review">${escapeHtml(d.review)}</p>` : ''}
           ${thumbsHtml}
           <div class="history-card-foot">
-            <span class="history-meta-info">${d.stops.length}곳${totalDist ? ` · ${formatDistance(totalDist)}` : ''}${media.length ? ` · 📷 ${media.length}` : ''}</span>
+            <span class="history-meta-info">${d.stops.length}곳${totalDist ? ` · ${formatDistance(totalDist)}` : ''}${media.length ? ` · 사진 ${media.length}` : ''}</span>
             <div class="history-card-actions">
               <button type="button" class="btn btn-danger-soft btn-xs" data-del-date="${d.id}">삭제</button>
               <button type="button" class="btn btn-soft btn-xs" data-edit-date="${d.id}">편집</button>
-              <button type="button" class="btn btn-primary btn-xs" data-open-date="${d.id}">지도 보기 ▶</button>
+              <button type="button" class="btn btn-dark btn-xs" data-open-date="${d.id}">열기</button>
             </div>
           </div>
         </article>
@@ -1300,63 +1220,50 @@ function renderDateHistoryList() {
       await refreshAllDatesList();
       if (state.currentDate?.id === target.id) {
         state.currentDate.status = target.status;
-        renderHeaderAndChips();
+        renderHeaderAndTicks();
         renderIntroSheet();
       }
       renderHistoryTab();
-      showToast(target.status === 'completed' ? '💕 완료된 추억으로 기록했어요!' : '📅 예정 플래너로 전환했어요');
+      showToast(target.status === 'completed' ? '완료 처리되었습니다.' : '예정으로 변경되었습니다.');
     });
   });
 
   el.dateHistoryList.querySelectorAll('[data-del-date]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       if (state.dates.length <= 1) {
-        showToast('최소 1개의 데이트 기록은 남겨두어야 해요.');
+        showToast('최소 1개 일정은 유지되어야 합니다.');
         return;
       }
       const id = btn.getAttribute('data-del-date');
       const target = state.dates.find((d) => d.id === id);
-      if (!target || !confirm(`"${target.title}" 기록과 업로드된 사진을 삭제할까요?`)) return;
+      if (!target || !confirm(`"${target.title}" 일정을 삭제할까요?`)) return;
       await DataService.deleteDate(id);
       await refreshAllDatesList();
-      if (state.currentDate?.id === id && state.dates[0]) {
-        await selectDate(state.dates[0]);
-      }
+      if (state.currentDate?.id === id && state.dates[0]) await selectDate(state.dates[0]);
       renderHistoryTab();
-      showToast('데이트 기록을 삭제했습니다.');
+      showToast('삭제되었습니다.');
     });
   });
 }
 
-/* ---------- Tab 3: Cumulative Footprints Map ---------- */
-
-function renderFootprintsTab() {
-  const totalDates = state.dates.length;
+function renderFootprintsMap() {
   const allStops = [];
   let totalMeters = 0;
-
   state.dates.forEach((d) => {
     (d.routeLegs || []).forEach((l) => (totalMeters += l.distance || 0));
     (d.stops || []).forEach((s) => allStops.push({ ...s, dateObj: d }));
   });
 
   el.footprintsStats.innerHTML = `
-    <div class="stat-box"><span class="stat-val">${totalDates}</span><span class="stat-lbl">데이트</span></div>
-    <div class="stat-box"><span class="stat-val">${allStops.length}</span><span class="stat-lbl">방문 스팟</span></div>
-    <div class="stat-box"><span class="stat-val">${(totalMeters / 1000).toFixed(1)}km</span><span class="stat-lbl">누적 도보</span></div>
+    <div class="stat-box"><span class="stat-val">${state.dates.length}</span><span class="stat-lbl">일정</span></div>
+    <div class="stat-box"><span class="stat-val">${allStops.length}</span><span class="stat-lbl">장소</span></div>
+    <div class="stat-box"><span class="stat-val">${(totalMeters / 1000).toFixed(1)}km</span><span class="stat-lbl">도보</span></div>
     <div class="stat-box"><span class="stat-val">${state.allMedia.length}</span><span class="stat-lbl">사진/영상</span></div>
   `;
 
   if (!footprintsMap) {
-    footprintsMap = L.map('footprints-map', {
-      center: [37.578, 127.045],
-      zoom: 14,
-      zoomControl: false,
-    });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(footprintsMap);
+    footprintsMap = L.map('footprints-map', { center: [37.578, 127.045], zoom: 14, zoomControl: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(footprintsMap);
   }
 
   setTimeout(() => {
@@ -1365,21 +1272,20 @@ function renderFootprintsTab() {
     footprintMarkers = [];
 
     const pts = [];
-    allStops.forEach((item) => {
-      const meta = CATEGORY_META[item.category] || CATEGORY_META.etc;
+    allStops.forEach((item, idx) => {
       const icon = L.divIcon({
         className: 'stop-marker-wrap',
-        html: `<div class="stop-pin is-visited"><span class="stop-num">${meta.icon}</span><span class="stop-label"><span class="stop-name-text">${escapeHtml(item.name)}</span></span></div>`,
+        html: `<div class="stop-pin is-visited"><span class="stop-num">${idx + 1}</span></div>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
       const marker = L.marker([item.lat, item.lng], { icon }).addTo(footprintsMap);
       marker.bindPopup(`
-        <div style="font-family:var(--font-sans); min-width:150px;">
-          <div style="font-size:11px; font-weight:700; color:#F45D7A;">${escapeHtml(item.dateObj.dateStr)} · ${item.dateObj.status === 'completed' ? '완료' : '예정'}</div>
-          <div style="font-size:14px; font-weight:800; margin:2px 0;">${meta.icon} ${escapeHtml(item.name)}</div>
-          <div style="font-size:11px; color:#5B6475; margin-bottom:8px;">${escapeHtml(item.dateObj.title)}</div>
-          <button type="button" data-fp-open="${item.dateObj.id}" style="width:100%; padding:6px 10px; border-radius:8px; background:#F45D7A; color:#fff; font-size:11.5px; font-weight:800; border:none; cursor:pointer;">그날 데이트 보기 ▶</button>
+        <div style="font-family:var(--font-sans); min-width:140px;">
+          <div style="font-size:11px; font-weight:700; color:#2563EB;">${escapeHtml(item.dateObj.dateStr)} · ${item.dateObj.status === 'completed' ? '완료' : '예정'}</div>
+          <div style="font-size:13.5px; font-weight:800; margin:2px 0;">${escapeHtml(item.name)}</div>
+          <div style="font-size:11px; color:#52525B; margin-bottom:7px;">${escapeHtml(item.dateObj.title)}</div>
+          <button type="button" data-fp-open="${item.dateObj.id}" style="width:100%; padding:6px 8px; border-radius:7px; background:#18181B; color:#fff; font-size:11px; font-weight:700; border:none; cursor:pointer;">코스 열기</button>
         </div>
       `);
       marker.on('popupopen', () => {
@@ -1391,23 +1297,20 @@ function renderFootprintsTab() {
       pts.push([item.lat, item.lng]);
     });
 
-    if (pts.length > 0) {
-      footprintsMap.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 16 });
-    }
+    if (pts.length > 0) footprintsMap.fitBounds(L.latLngBounds(pts), { padding: [44, 44], maxZoom: 16 });
   }, 80);
 }
 
-/* ---------- Tab 4: DB & Settings ---------- */
+/* ---------- Tab 3: Settings ---------- */
 
 function renderSettingsTab() {
   const cfg = loadConfig();
   const isCloud = DataService.isCloud();
   el.dbModeBadge.className = `mode-badge ${isCloud ? 'cloud' : 'local'}`;
-  el.dbModeBadge.textContent = isCloud ? '☁️ Supabase 클라우드' : '📱 로컬 DB (IndexedDB)';
+  el.dbModeBadge.textContent = isCloud ? 'Supabase 클라우드' : '로컬 DB';
 
   const totalBytes = state.allMedia.reduce((sum, m) => sum + (m.sizeBytes || 0), 0);
-  const mb = (totalBytes / (1024 * 1024)).toFixed(2);
-  el.storageSummary.textContent = `저장된 데이트 ${state.dates.length}건 · 사진/영상 ${state.allMedia.length}개 (${mb} MB)`;
+  el.storageSummary.textContent = `일정 ${state.dates.length}건 · 사진/영상 ${state.allMedia.length}개 (${(totalBytes / (1024 * 1024)).toFixed(2)} MB)`;
 
   el.cfgSbUrl.value = cfg.supabaseUrl;
   el.cfgSbKey.value = cfg.supabaseAnonKey;
@@ -1415,67 +1318,7 @@ function renderSettingsTab() {
   el.cfgKakaoKey.value = cfg.kakaoRestKey;
 }
 
-/* ---------- Media Upload & Lightbox ---------- */
-
-async function handleMediaUpload(files) {
-  if (!files || files.length === 0 || !state.currentDate) return;
-  const stopId = state.activeStopIdForMedia || state.currentDate.stops[0]?.id;
-  if (!stopId) return;
-
-  showToast(`📤 ${files.length}개 파일 압축 및 저장 중...`);
-  let uploaded = 0;
-  for (const file of Array.from(files)) {
-    try {
-      await DataService.addMedia({
-        dateId: state.currentDate.id,
-        stopId,
-        file,
-        caption: '',
-      });
-      uploaded++;
-    } catch (err) {
-      showToast(err.message || '업로드 실패');
-    }
-  }
-
-  if (uploaded > 0) {
-    state.currentMedia = await DataService.listMediaByDate(state.currentDate.id);
-    await refreshAllDatesList();
-    renderCourseOnMap();
-    renderHeaderAndChips();
-    renderIntroSheet();
-    renderDockMediaForStop(stopId);
-    updateSimulationFrame(state.progress, false);
-    showToast(`📷 추억 ${uploaded}개 저장 완료!`);
-  }
-}
-
-function openLightbox(items, index = 0) {
-  if (!items || items.length === 0) return;
-  state.lightboxItems = items;
-  state.lightboxIndex = Math.max(0, Math.min(items.length - 1, index));
-  renderLightbox();
-  el.lightboxOverlay.classList.add('open');
-}
-
-function renderLightbox() {
-  const item = state.lightboxItems[state.lightboxIndex];
-  if (!item) return;
-  el.lightboxMeta.textContent = `${state.lightboxIndex + 1} / ${state.lightboxItems.length} · ${item.mediaType === 'video' ? '동영상' : '사진'}`;
-  el.lightboxCaptionInput.value = item.caption || '';
-  if (item.mediaType === 'video') {
-    el.lightboxStage.innerHTML = `<video src="${item.url}" controls autoplay playsinline></video>`;
-  } else {
-    el.lightboxStage.innerHTML = `<img src="${item.url}" alt="${escapeHtml(item.caption || '')}" />`;
-  }
-}
-
-function closeLightbox() {
-  el.lightboxOverlay.classList.remove('open');
-  el.lightboxStage.innerHTML = '';
-}
-
-/* ---------- Course & Spot Editor ---------- */
+/* ---------- Course Editor ---------- */
 
 function openEditor() {
   if (!state.currentDate) return;
@@ -1486,12 +1329,6 @@ function openEditor() {
   el.inputCourseTitle.value = state.draftDate.title;
   el.searchResults.innerHTML = '';
   el.inputPlaceSearch.value = '';
-
-  const cfg = loadConfig();
-  el.searchEngineHint.textContent = cfg.kakaoRestKey
-    ? '✅ 카카오 로컬 장소 검색 활성화됨 (국내 맛집 정확 검색)'
-    : '💡 기본 지도 검색 사용 중 (설정에서 카카오 REST 키 입력 시 국내 맛집 검색 강화)';
-
   renderEditorStopList();
   el.editorOverlay.classList.add('open');
 }
@@ -1502,18 +1339,20 @@ function closeEditor() {
 
 function renderEditorStopList() {
   const stops = state.draftDate.stops;
-  el.editStopsCount.textContent = `등록된 스팟 (${stops.length}곳)`;
+  el.editStopsCount.textContent = `장소 (${stops.length})`;
 
   el.editStopList.innerHTML = stops
     .map((s, idx) => {
       const catOptions = Object.entries(CATEGORY_META)
-        .map(([k, v]) => `<option value="${k}" ${s.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`)
+        .map(([k, v]) => `<option value="${k}" ${s.category === k ? 'selected' : ''}>${v.label}</option>`)
         .join('');
       const tk = s.ticket || {};
+      const hasExtra = Boolean(s.memo || tk.movie || tk.hall || tk.seats);
+
       return `
         <div class="edit-stop-card" data-edit-idx="${idx}">
           <div class="edit-stop-head">
-            <span class="edit-stop-badge">${idx + 1}번째 스팟</span>
+            <span class="edit-stop-badge">${idx + 1}. ${escapeHtml(s.name)}</span>
             <div class="edit-stop-actions">
               <button type="button" class="mini-action-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled style="opacity:0.35"' : ''}>↑</button>
               <button type="button" class="mini-action-btn" data-move-down="${idx}" ${idx === stops.length - 1 ? 'disabled style="opacity:0.35"' : ''}>↓</button>
@@ -1527,44 +1366,43 @@ function renderEditorStopList() {
               <input type="text" class="text-input" data-field="name" value="${escapeHtml(s.name)}" />
             </div>
             <div>
-              <label class="field-label">카테고리</label>
+              <label class="field-label">분류</label>
               <select class="select-input" data-field="category">${catOptions}</select>
             </div>
           </div>
 
           <div class="row-2 field-group">
             <div>
-              <label class="field-label">시작 시간</label>
+              <label class="field-label">시작</label>
               <input type="time" class="text-input" data-field="startTime" value="${escapeHtml(s.startTime)}" />
             </div>
             <div>
-              <label class="field-label">종료 시간</label>
+              <label class="field-label">종료</label>
               <input type="time" class="text-input" data-field="endTime" value="${escapeHtml(s.endTime)}" />
             </div>
           </div>
 
-          <div class="field-group">
-            <label class="field-label">메모 / 말풍선</label>
-            <input type="text" class="text-input" data-field="memo" value="${escapeHtml(s.memo || '')}" placeholder="예: 마라탕 &amp; 꿔바로우 먹기!" />
-          </div>
-
-          <div class="row-3 field-group">
-            <div>
-              <label class="field-label">영화/예약명 (선택)</label>
-              <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="movie" value="${escapeHtml(tk.movie || '')}" placeholder="예: 듄 3" />
+          <details class="stop-details-toggle" ${hasExtra && s.category === 'movie' ? 'open' : ''}>
+            <summary>메모 · 티켓 상세</summary>
+            <div class="field-group" style="margin-top:8px;">
+              <label class="field-label">메모</label>
+              <input type="text" class="text-input" data-field="memo" value="${escapeHtml(s.memo || '')}" placeholder="간단한 메모" />
             </div>
-            <div>
-              <label class="field-label">상영관/홀</label>
-              <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="hall" value="${escapeHtml(tk.hall || '')}" placeholder="1관 LASER" />
+            <div class="row-3 field-group">
+              <div>
+                <label class="field-label">영화/예약</label>
+                <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="movie" value="${escapeHtml(tk.movie || '')}" placeholder="듄 3" />
+              </div>
+              <div>
+                <label class="field-label">상영관</label>
+                <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="hall" value="${escapeHtml(tk.hall || '')}" placeholder="1관 LASER" />
+              </div>
+              <div>
+                <label class="field-label">좌석</label>
+                <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="seats" value="${escapeHtml(tk.seats || '')}" placeholder="J17, J18" />
+              </div>
             </div>
-            <div>
-              <label class="field-label">좌석/번호</label>
-              <input type="text" class="text-input" style="height:34px; font-size:12px;" data-ticket="seats" value="${escapeHtml(tk.seats || '')}" placeholder="J17, J18" />
-            </div>
-          </div>
-          <div style="font-size:11px; color:var(--ink-tertiary); margin-top:4px;">
-            📍 ${escapeHtml(s.address || `${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}`)}
-          </div>
+          </details>
         </div>
       `;
     })
@@ -1576,9 +1414,7 @@ function renderEditorStopList() {
       const field = input.getAttribute('data-field');
       input.addEventListener('input', () => {
         state.draftDate.stops[idx][field] = input.value;
-        if (field === 'memo' && input.value.trim()) {
-          state.draftDate.stops[idx].bubble = input.value.trim().slice(0, 22);
-        }
+        if (field === 'memo' && input.value.trim()) state.draftDate.stops[idx].bubble = input.value.trim().slice(0, 22);
       });
     });
     card.querySelectorAll('[data-ticket]').forEach((input) => {
@@ -1601,7 +1437,6 @@ function renderEditorStopList() {
       renderEditorStopList();
     });
   });
-
   el.editStopList.querySelectorAll('[data-move-down]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.getAttribute('data-move-down'));
@@ -1611,11 +1446,10 @@ function renderEditorStopList() {
       renderEditorStopList();
     });
   });
-
   el.editStopList.querySelectorAll('[data-del-stop]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (state.draftDate.stops.length <= 1) {
-        showToast('최소 1개 이상의 스팟이 필요합니다.');
+        showToast('최소 1개 장소가 필요합니다.');
         return;
       }
       state.draftDate.stops.splice(Number(btn.getAttribute('data-del-stop')), 1);
@@ -1629,7 +1463,6 @@ function appendStopToDraft(stopData) {
   const last = stops[stops.length - 1];
   const nextStart = last ? addMinutesToTime(last.endTime, 15) : '13:30';
   const nextEnd = addMinutesToTime(nextStart, 60);
-  const meta = CATEGORY_META[stopData.category || 'etc'] || CATEGORY_META.etc;
 
   stops.push({
     id: `stop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1640,13 +1473,13 @@ function appendStopToDraft(stopData) {
     endTime: stopData.endTime || nextEnd,
     lat: Number(stopData.lat),
     lng: Number(stopData.lng),
-    memo: stopData.memo || `${stopData.name}에서 즐거운 시간!`,
-    bubble: stopData.bubble || `${stopData.name} 도착! ${meta.icon}`,
-    walkBubble: `${stopData.name} 다음 장소로 이동 중 🚶`,
+    memo: stopData.memo || '',
+    bubble: `${stopData.name} 도착`,
+    walkBubble: `${stopData.name} 이동 중`,
   });
 
   renderEditorStopList();
-  showToast(`"${stopData.name}" 추가됨!`);
+  showToast(`"${stopData.name}" 추가됨`);
   const body = el.editorOverlay.querySelector('.sheet-body');
   if (body) setTimeout(() => body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }), 60);
 }
@@ -1664,12 +1497,11 @@ function guessCategory(name) {
 async function searchPlaces(query) {
   const q = query.trim();
   if (!q) return;
-  el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--ink-secondary); padding:6px 2px;">🔍 "${escapeHtml(q)}" 검색 중...</div>`;
+  el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--ink-secondary); padding:4px 2px;">검색 중...</div>`;
 
   const cfg = loadConfig();
   let normalized = [];
 
-  // 1) If Kakao REST API Key is set, use Kakao Local Keyword Search API!
   if (cfg.kakaoRestKey) {
     try {
       const res = await fetch(
@@ -1691,7 +1523,6 @@ async function searchPlaces(query) {
     }
   }
 
-  // 2) Default fallback: OSM Nominatim Korea search
   if (normalized.length === 0) {
     try {
       const url = `https://nominatim.openstreetmap.org/search?format=json&accept-language=ko&countrycodes=kr&limit=5&viewbox=126.85,37.68,127.18,37.45&q=${encodeURIComponent(q)}`;
@@ -1708,13 +1539,13 @@ async function searchPlaces(query) {
         };
       });
     } catch {
-      el.searchResults.innerHTML = `<div style="font-size:12px; color:#DC2626; padding:6px 2px;">검색 연결 실패. "📍 지도에서 찍기"를 이용해 주세요.</div>`;
+      el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--red); padding:4px 2px;">검색 실패. 지도에서 직접 선택해 주세요.</div>`;
       return;
     }
   }
 
   if (normalized.length === 0) {
-    el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--ink-secondary); padding:6px 2px;">검색 결과가 없어요. "📍 지도에서 찍기"로 직접 지정해 보세요!</div>`;
+    el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--ink-secondary); padding:4px 2px;">결과 없음. "지도에서 선택"을 이용해 주세요.</div>`;
     return;
   }
 
@@ -1722,7 +1553,7 @@ async function searchPlaces(query) {
     .map(
       (item, idx) => `
       <button type="button" class="search-result-item" data-pick-search="${idx}">
-        <div class="search-result-name">📍 ${escapeHtml(item.name)}</div>
+        <div class="search-result-name">${escapeHtml(item.name)}</div>
         <div class="search-result-addr">${escapeHtml(item.address)}</div>
       </button>
     `
@@ -1731,8 +1562,7 @@ async function searchPlaces(query) {
 
   el.searchResults.querySelectorAll('[data-pick-search]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const item = normalized[Number(btn.getAttribute('data-pick-search'))];
-      appendStopToDraft(item);
+      appendStopToDraft(normalized[Number(btn.getAttribute('data-pick-search'))]);
       el.searchResults.innerHTML = '';
       el.inputPlaceSearch.value = '';
     });
@@ -1744,7 +1574,6 @@ function enterPickOnMapMode() {
   el.editorOverlay.classList.remove('open');
   switchTab('map');
   el.pickBanner.classList.remove('hidden');
-  showToast('지도에서 원하는 위치를 터치하세요!');
 }
 
 function exitPickOnMapMode() {
@@ -1753,19 +1582,13 @@ function exitPickOnMapMode() {
 }
 
 async function addPickedLocationToDraft(lat, lng) {
-  let placeName = '직접 선택한 장소';
+  let placeName = '선택한 위치';
   let address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ko&lat=${lat}&lon=${lng}`);
     if (res.ok) {
       const data = await res.json();
-      placeName =
-        data.name ||
-        data.address?.amenity ||
-        data.address?.shop ||
-        data.address?.building ||
-        data.address?.road ||
-        '직접 선택한 장소';
+      placeName = data.name || data.address?.amenity || data.address?.shop || data.address?.road || '선택한 위치';
       if (data.display_name) address = data.display_name.split(',').slice(0, 3).join(', ');
     }
   } catch {
@@ -1775,7 +1598,7 @@ async function addPickedLocationToDraft(lat, lng) {
   appendStopToDraft({ name: placeName, address, category: guessCategory(placeName), lat, lng });
 }
 
-/* ---------- Create New Date Modal ---------- */
+/* ---------- New Date Modal & Tab Switch ---------- */
 
 function openNewDateModal(prefillDate) {
   el.newDateStr.value = prefillDate || todayIso();
@@ -1787,8 +1610,6 @@ function openNewDateModal(prefillDate) {
 function closeNewDateModal() {
   el.newDateOverlay.classList.remove('open');
 }
-
-/* ---------- Tab Switching ---------- */
 
 function switchTab(tabName) {
   state.activeTab = tabName;
@@ -1803,16 +1624,13 @@ function switchTab(tabName) {
   } else if (tabName === 'history') {
     setPlaying(false);
     renderHistoryTab();
-  } else if (tabName === 'footprints') {
-    setPlaying(false);
-    renderFootprintsTab();
   } else if (tabName === 'settings') {
     setPlaying(false);
     renderSettingsTab();
   }
 }
 
-/* ---------- DOM Cache & Event Binding ---------- */
+/* ---------- DOM Cache & Events ---------- */
 
 function cacheDom() {
   el.liveClock = document.getElementById('live-clock');
@@ -1825,11 +1643,9 @@ function cacheDom() {
   el.activePlaceName = document.getElementById('active-place-name');
   el.activeTicketStrip = document.getElementById('active-ticket-strip');
   el.activePlaceMemo = document.getElementById('active-place-memo');
+  el.btnDockMedia = document.getElementById('btn-dock-media');
+  el.dockMediaCount = document.getElementById('dock-media-count');
   el.linkKakao = document.getElementById('link-kakao-map');
-  el.linkNaver = document.getElementById('link-naver-map');
-  el.dockMediaThumbs = document.getElementById('dock-media-thumbs');
-  el.inputStopMedia = document.getElementById('input-stop-media');
-  el.stopChips = document.getElementById('stop-chips');
   el.scrubberTicks = document.getElementById('scrubber-ticks');
   el.timelineSlider = document.getElementById('timeline-slider');
   el.playBtn = document.getElementById('btn-play-pause');
@@ -1838,14 +1654,14 @@ function cacheDom() {
   el.btnSpeed = document.getElementById('btn-speed');
   el.btnToggleFollow = document.getElementById('btn-toggle-follow');
 
-  // History & Calendar
+  // History
+  el.historyListPanel = document.getElementById('history-list-panel');
+  el.historyMapPanel = document.getElementById('history-map-panel');
   el.calMonthLabel = document.getElementById('cal-month-label');
   el.calGrid = document.getElementById('cal-grid');
   el.calSelectedBar = document.getElementById('cal-selected-bar');
   el.calSelectedText = document.getElementById('cal-selected-text');
   el.dateHistoryList = document.getElementById('date-history-list');
-
-  // Footprints
   el.footprintsStats = document.getElementById('footprints-stats');
 
   // Settings
@@ -1856,7 +1672,7 @@ function cacheDom() {
   el.cfgCoupleCode = document.getElementById('cfg-couple-code');
   el.cfgKakaoKey = document.getElementById('cfg-kakao-key');
 
-  // Intro Modal
+  // Sheets
   el.introOverlay = document.getElementById('intro-overlay');
   el.introDateBadge = document.getElementById('intro-date-badge');
   el.btnToggleStatus = document.getElementById('btn-toggle-status');
@@ -1865,24 +1681,27 @@ function cacheDom() {
   el.inputDateReview = document.getElementById('input-date-review');
   el.itineraryList = document.getElementById('itinerary-list');
 
-  // Editor Modal
+  el.mediaOverlay = document.getElementById('media-overlay');
+  el.mediaStopLabel = document.getElementById('media-stop-label');
+  el.mediaSheetGrid = document.getElementById('media-sheet-grid');
+  el.mediaLinkKakao = document.getElementById('media-link-kakao');
+  el.mediaLinkNaver = document.getElementById('media-link-naver');
+  el.inputStopMedia = document.getElementById('input-stop-media');
+
   el.editorOverlay = document.getElementById('editor-overlay');
   el.inputCourseDate = document.getElementById('input-course-date');
   el.inputCourseStatus = document.getElementById('input-course-status');
   el.inputCourseTitle = document.getElementById('input-course-title');
   el.inputPlaceSearch = document.getElementById('input-place-search');
-  el.searchEngineHint = document.getElementById('search-engine-hint');
   el.searchResults = document.getElementById('search-results');
   el.editStopsCount = document.getElementById('edit-stops-count');
   el.editStopList = document.getElementById('edit-stop-list');
 
-  // New Date Modal
   el.newDateOverlay = document.getElementById('new-date-overlay');
   el.newDateStr = document.getElementById('new-date-str');
   el.newDateName = document.getElementById('new-date-name');
   el.newDateStatus = document.getElementById('new-date-status');
 
-  // Lightbox
   el.lightboxOverlay = document.getElementById('lightbox-overlay');
   el.lightboxMeta = document.getElementById('lightbox-meta');
   el.lightboxStage = document.getElementById('lightbox-stage');
@@ -1892,12 +1711,11 @@ function cacheDom() {
 }
 
 function bindEvents() {
-  // Bottom Tab Nav
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
   });
 
-  // Playback Controls
+  // Playback
   el.playBtn.addEventListener('click', () => setPlaying(!state.isPlaying));
   document.getElementById('btn-replay').addEventListener('click', () => {
     setFollowCouple(true);
@@ -1910,22 +1728,14 @@ function bindEvents() {
   document.getElementById('btn-next-stop').addEventListener('click', () =>
     jumpToStop(Math.min((state.currentDate?.stops?.length || 1) - 1, getCurrentStopIndex() + 1))
   );
-
   const speeds = [1, 2, 4];
   el.btnSpeed.addEventListener('click', () => {
     state.speed = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
     el.btnSpeed.textContent = `${state.speed}x`;
   });
-
   el.timelineSlider.addEventListener('input', () => {
     if (state.isPlaying) setPlaying(false);
     updateSimulationFrame(Number(el.timelineSlider.value) / 1000, true);
-  });
-
-  // Media Upload
-  el.inputStopMedia.addEventListener('change', async (e) => {
-    await handleMediaUpload(e.target.files);
-    e.target.value = '';
   });
 
   // Map FABs
@@ -1935,30 +1745,25 @@ function bindEvents() {
     if (next) {
       state.lastPanTs = 0;
       updateSimulationFrame(state.progress, true);
-      showToast('커플 캐릭터 따라가기 ON');
-    } else {
-      showToast('지도 자유 탐색 모드');
     }
   });
   document.getElementById('btn-fit-course').addEventListener('click', () => {
     setFollowCouple(false);
     fitMapToCourse();
   });
-  document.getElementById('btn-toggle-map-style').addEventListener('click', () => {
-    if (state.mapStyle === 'osm') {
-      map.removeLayer(tileLayers.osm);
-      tileLayers.clean.addTo(map);
-      state.mapStyle = 'clean';
-      showToast('심플 라이트 지도');
-    } else {
-      map.removeLayer(tileLayers.clean);
-      tileLayers.osm.addTo(map);
-      state.mapStyle = 'osm';
-      showToast('한국어 상세 장소(POI) 지도');
-    }
+
+  // Media Sheet
+  el.btnDockMedia.addEventListener('click', () => openMediaSheet(state.activeStopId));
+  document.getElementById('btn-close-media').addEventListener('click', () => el.mediaOverlay.classList.remove('open'));
+  el.mediaOverlay.addEventListener('click', (e) => {
+    if (e.target === el.mediaOverlay) el.mediaOverlay.classList.remove('open');
+  });
+  el.inputStopMedia.addEventListener('change', async (e) => {
+    await handleMediaUpload(e.target.files);
+    e.target.value = '';
   });
 
-  // Intro & Diary Modal
+  // Intro & Diary Sheet
   const openIntro = () => {
     renderIntroSheet();
     el.introOverlay.classList.add('open');
@@ -1970,25 +1775,22 @@ function bindEvents() {
   el.introOverlay.addEventListener('click', (e) => {
     if (e.target === el.introOverlay) closeIntro();
   });
-
   el.btnToggleStatus.addEventListener('click', async () => {
     if (!state.currentDate) return;
     state.currentDate.status = state.currentDate.status === 'completed' ? 'planned' : 'completed';
     await DataService.saveDate(state.currentDate);
     await refreshAllDatesList();
-    renderHeaderAndChips();
+    renderHeaderAndTicks();
     renderIntroSheet();
-    showToast(state.currentDate.status === 'completed' ? '💕 완료된 추억으로 전환했어요!' : '📅 예정 플래너로 전환했어요');
+    showToast(state.currentDate.status === 'completed' ? '완료로 변경됨' : '예정으로 변경됨');
   });
-
   document.getElementById('btn-save-review').addEventListener('click', async () => {
     if (!state.currentDate) return;
     state.currentDate.review = el.inputDateReview.value.trim();
     await DataService.saveDate(state.currentDate);
     await refreshAllDatesList();
-    showToast('✍️ 한줄 일기가 DB에 저장되었어요!');
+    showToast('메모 저장됨');
   });
-
   document.getElementById('btn-start-sim').addEventListener('click', () => {
     closeIntro();
     setFollowCouple(true);
@@ -1997,20 +1799,18 @@ function bindEvents() {
     updateSimulationFrame(0, true);
     setPlaying(true);
   });
-
   document.getElementById('btn-intro-to-editor').addEventListener('click', () => {
     closeIntro();
     openEditor();
   });
 
-  // Editor Modal
+  // Editor Sheet
   document.getElementById('btn-open-editor').addEventListener('click', openEditor);
   document.getElementById('btn-close-editor').addEventListener('click', closeEditor);
   document.getElementById('btn-cancel-editor').addEventListener('click', closeEditor);
   el.editorOverlay.addEventListener('click', (e) => {
     if (e.target === el.editorOverlay) closeEditor();
   });
-
   document.getElementById('btn-place-search').addEventListener('click', () => searchPlaces(el.inputPlaceSearch.value));
   el.inputPlaceSearch.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -2024,21 +1824,13 @@ function bindEvents() {
     el.editorOverlay.classList.add('open');
   });
 
-  document.getElementById('preset-chips').querySelectorAll('[data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = QUICK_PRESETS[btn.getAttribute('data-preset')];
-      if (p) appendStopToDraft(p);
-    });
-  });
-
   document.getElementById('btn-save-course').addEventListener('click', async () => {
     if (!state.draftDate || state.draftDate.stops.length === 0) return;
     state.draftDate.dateStr = el.inputCourseDate.value || todayIso();
     state.draftDate.status = el.inputCourseStatus.value || 'planned';
-    state.draftDate.title = el.inputCourseTitle.value.trim() || '우리의 데이트 코스';
+    state.draftDate.title = el.inputCourseTitle.value.trim() || '코스 일정';
     closeEditor();
 
-    // Compute and cache walking routes into DB!
     const computedLegs = await computeLegsForDate(state.draftDate);
     state.draftDate.routeLegs = computedLegs.map((l) => ({
       key: l.key,
@@ -2049,14 +1841,12 @@ function bindEvents() {
 
     const saved = await DataService.saveDate(state.draftDate);
     await refreshAllDatesList();
-    if (window.location.hash) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-    await selectDate(saved, { autoPlay: true, showIntro: false, switchToMap: true });
-    showToast('💾 DB에 저장하고 시뮬레이션을 시작합니다!');
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+    await selectDate(saved, { autoPlay: false, showIntro: false, switchToMap: true });
+    showToast('저장되었습니다.');
   });
 
-  // Share Course Link
+  // Share Link
   document.getElementById('btn-share-course').addEventListener('click', async () => {
     if (!state.currentDate) return;
     const hash = encodeDateToHash(state.currentDate);
@@ -2064,17 +1854,26 @@ function bindEvents() {
     history.replaceState(null, '', `#c=${hash}`);
     try {
       if (navigator.share) {
-        await navigator.share({ title: state.currentDate.title, text: '우리 데이트 코스 봐봐 💕', url: shareUrl });
+        await navigator.share({ title: state.currentDate.title, url: shareUrl });
         return;
       }
       await navigator.clipboard.writeText(shareUrl);
-      showToast('🔗 데이트 코스 공유 링크 복사 완료!');
+      showToast('링크가 복사되었습니다.');
     } catch {
-      showToast('🔗 주소창의 링크를 복사해 공유하세요!');
+      showToast('주소창 링크를 복사해 공유하세요.');
     }
   });
 
-  // History Calendar & Filters
+  // History View Switch & Calendar
+  document.querySelectorAll('[data-history-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.historyView = btn.getAttribute('data-history-view');
+      document.querySelectorAll('[data-history-view]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderHistoryTab();
+    });
+  });
+
   document.getElementById('btn-cal-prev').addEventListener('click', () => {
     state.calMonth--;
     if (state.calMonth < 0) {
@@ -2115,7 +1914,7 @@ function bindEvents() {
   });
   document.getElementById('btn-confirm-new-date').addEventListener('click', async () => {
     const dateStr = el.newDateStr.value || todayIso();
-    const title = el.newDateName.value.trim() || `${dateStr} 데이트`;
+    const title = el.newDateName.value.trim() || `${dateStr} 일정`;
     const status = el.newDateStatus.value || 'planned';
     const created = {
       id: `date-${Date.now()}`,
@@ -2127,16 +1926,16 @@ function bindEvents() {
       stops: [
         {
           id: `stop-${Date.now()}`,
-          name: '첫 번째 장소 (검색해서 변경)',
+          name: '첫 번째 장소',
           address: '서울특별시',
           category: 'meet',
           startTime: '14:00',
           endTime: '15:00',
           lat: 37.5665,
           lng: 126.978,
-          memo: '여기서 만나요!',
-          bubble: '데이트 시작! 👋',
-          walkBubble: '다음 장소로 이동 중 🚶',
+          memo: '',
+          bubble: '출발 지점',
+          walkBubble: '이동 중',
         },
       ],
       routeLegs: [],
@@ -2148,10 +1947,7 @@ function bindEvents() {
     openEditor();
   });
 
-  // Footprints Fit
-  document.getElementById('btn-footprints-fit').addEventListener('click', () => renderFootprintsTab());
-
-  // Settings: Supabase & Kakao & Backup
+  // Settings
   document.getElementById('btn-connect-supabase').addEventListener('click', async () => {
     const nextCfg = {
       ...loadConfig(),
@@ -2161,16 +1957,16 @@ function bindEvents() {
       coupleCode: el.cfgCoupleCode.value.trim() || 'our-date',
     };
     if (!nextCfg.supabaseUrl || !nextCfg.supabaseAnonKey) {
-      showToast('Supabase URL과 Anon Key를 입력해 주세요.');
+      showToast('URL과 Anon Key를 입력해 주세요.');
       return;
     }
-    showToast('☁️ Supabase 연결 확인 중...');
+    showToast('연결 확인 중...');
     try {
       await SupabaseStore.testConnection(nextCfg);
       saveConfig(nextCfg);
-      await bootDataAndRender(false);
+      await bootDataAndRender();
       renderSettingsTab();
-      showToast('✅ Supabase 클라우드 DB 연결 성공!');
+      showToast('Supabase 클라우드 연결 완료');
     } catch (err) {
       showToast(`연결 실패: ${err.message}`);
     }
@@ -2185,17 +1981,17 @@ function bindEvents() {
       coupleCode: el.cfgCoupleCode.value.trim() || 'our-date',
     };
     if (!nextCfg.supabaseUrl || !nextCfg.supabaseAnonKey) {
-      showToast('먼저 Supabase URL과 키를 입력해 주세요.');
+      showToast('URL과 키를 먼저 입력해 주세요.');
       return;
     }
     try {
-      showToast('☁️ 로컬 데이터를 클라우드로 업로드 중...');
+      showToast('클라우드 업로드 중...');
       await SupabaseStore.testConnection(nextCfg);
-      const res = await DataService.syncLocalToCloud(nextCfg, (cur, tot, msg) => showToast(`${msg} (${cur}/${tot})`));
+      const res = await DataService.syncLocalToCloud(nextCfg);
       saveConfig(nextCfg);
-      await bootDataAndRender(false);
+      await bootDataAndRender();
       renderSettingsTab();
-      showToast(`✅ 일정 ${res.datesCount}건 · 미디어 ${res.mediaCount}개 동기화 완료!`);
+      showToast(`동기화 완료 (일정 ${res.datesCount}건, 미디어 ${res.mediaCount}개)`);
     } catch (err) {
       showToast(`동기화 실패: ${err.message}`);
     }
@@ -2205,19 +2001,18 @@ function bindEvents() {
     const cfg = loadConfig();
     cfg.mode = 'local';
     saveConfig(cfg);
-    await bootDataAndRender(false);
+    await bootDataAndRender();
     renderSettingsTab();
-    showToast('📱 로컬 IndexedDB 모드로 전환되었습니다.');
+    showToast('로컬 DB 모드로 전환됨');
   });
 
   document.getElementById('btn-copy-sql').addEventListener('click', async () => {
     try {
-      const res = await fetch('./supabase/schema.sql');
-      const sql = await res.text();
+      const sql = await (await fetch('./supabase/schema.sql')).text();
       await navigator.clipboard.writeText(sql);
-      showToast('📋 schema.sql 복사 완료! Supabase SQL Editor에 붙여넣으세요.');
+      showToast('schema.sql 복사 완료');
     } catch {
-      showToast('GitHub 저장소의 supabase/schema.sql을 확인해 주세요.');
+      showToast('저장소의 supabase/schema.sql을 확인해 주세요.');
     }
   });
 
@@ -2225,19 +2020,18 @@ function bindEvents() {
     const cfg = loadConfig();
     cfg.kakaoRestKey = el.cfgKakaoKey.value.trim();
     saveConfig(cfg);
-    showToast(cfg.kakaoRestKey ? '✅ 카카오 장소 검색 키 저장 완료!' : '카카오 키가 제거되었습니다.');
+    showToast(cfg.kakaoRestKey ? '카카오 키 저장됨' : '카카오 키 삭제됨');
   });
 
   document.getElementById('btn-export-json').addEventListener('click', async () => {
-    const json = await DataService.exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
+    const blob = new Blob([await DataService.exportBackupJson()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `datelog-backup-${todayIso()}.json`;
+    a.download = `courselog-backup-${todayIso()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('💾 JSON 백업 파일 다운로드 완료!');
+    showToast('백업 파일 저장됨');
   });
 
   document.getElementById('input-import-json').addEventListener('change', async (e) => {
@@ -2245,16 +2039,16 @@ function bindEvents() {
     if (!file) return;
     try {
       const count = await DataService.importBackupJson(await file.text());
-      await bootDataAndRender(false);
+      await bootDataAndRender();
       renderSettingsTab();
-      showToast(`✅ ${count}건의 데이트 기록을 복원했어요!`);
+      showToast(`${count}건 복원 완료`);
     } catch (err) {
       showToast(`복원 실패: ${err.message}`);
     }
     e.target.value = '';
   });
 
-  // Lightbox Events
+  // Lightbox
   document.getElementById('btn-lightbox-close').addEventListener('click', closeLightbox);
   document.getElementById('btn-lightbox-save-caption').addEventListener('click', async () => {
     const item = state.lightboxItems[state.lightboxIndex];
@@ -2262,47 +2056,56 @@ function bindEvents() {
     const cap = el.lightboxCaptionInput.value.trim();
     await DataService.updateMediaCaption(item.id, cap);
     item.caption = cap;
-    showToast('코멘트 저장 완료!');
+    showToast('메모 저장됨');
   });
   document.getElementById('btn-lightbox-delete').addEventListener('click', async () => {
     const item = state.lightboxItems[state.lightboxIndex];
-    if (!item || !confirm('이 사진/영상을 삭제할까요?')) return;
+    if (!item || !confirm('삭제할까요?')) return;
     await DataService.deleteMedia(item);
     closeLightbox();
     if (state.currentDate) {
       state.currentMedia = await DataService.listMediaByDate(state.currentDate.id);
       await refreshAllDatesList();
       renderCourseOnMap();
-      renderHeaderAndChips();
+      renderHeaderAndTicks();
       renderIntroSheet();
-      renderDockMediaForStop(state.activeStopIdForMedia || state.currentDate.stops[0]?.id);
+      renderMediaSheetGrid();
+      syncDockMediaCount(state.activeStopId || state.currentDate.stops[0]?.id);
     }
     showToast('삭제되었습니다.');
   });
 }
 
-/* ---------- Boot ---------- */
+/* ---------- Boot & Tone Cleanup Migration ---------- */
 
-async function bootDataAndRender(showInitialIntro = true) {
+async function bootDataAndRender() {
   await refreshAllDatesList();
 
-  // Check if opened via shared link (#c=...)
   if (window.location.hash && window.location.hash.startsWith('#c=')) {
     const shared = decodeDateFromHash(window.location.hash);
     if (shared) {
       const saved = await DataService.saveDate(shared);
       await refreshAllDatesList();
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      await selectDate(saved, { showIntro: showInitialIntro, autoPlay: false });
-      showToast('💌 공유받은 데이트 코스를 저장했어요!');
+      await selectDate(saved, { showIntro: false, autoPlay: false });
+      showToast('공유 코스를 불러왔습니다.');
       return;
     }
   }
 
-  // Seed initial Cheongnyangni Dune 3 course if DB is empty
+  // Upgrade existing default seed copy if it still has older emoji-heavy tone
+  const oldSeed = state.dates.find((d) => d.id === 'date-cheongnyangni-dune3');
+  if (oldSeed && oldSeed.stops?.some((s) => /호로록|미쳤다!!|반가워/.test(s.bubble || s.walkBubble || ''))) {
+    const fresh = createDefaultSeedDate();
+    fresh.status = oldSeed.status;
+    fresh.review = oldSeed.review;
+    fresh.routeLegs = oldSeed.routeLegs || [];
+    await DataService.saveDate(fresh);
+    await refreshAllDatesList();
+  }
+
   if (state.dates.length === 0) {
-    const seed = createDefaultSeedDate();
-    await DataService.saveDate(seed);
+    await DataService.saveDate(createDefaultSeedDate());
     await refreshAllDatesList();
   }
 
@@ -2314,14 +2117,14 @@ async function bootDataAndRender(showInitialIntro = true) {
       state.calMonth = m - 1;
     }
   }
-  await selectDate(latest, { showIntro: showInitialIntro, autoPlay: false });
+  await selectDate(latest, { showIntro: false, autoPlay: false });
 }
 
 async function boot() {
   cacheDom();
   initMap();
   bindEvents();
-  await bootDataAndRender(true);
+  await bootDataAndRender();
 }
 
 window.addEventListener('DOMContentLoaded', boot);

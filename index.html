@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>우리의 데이트 로그 · 플래너 &amp; 추억 아카이브</title>
-  <meta name="description" content="데이트 전 코스 플래너와 길찾기 시뮬레이션, 데이트 후 날짜별 사진·영상·지도 추억 아카이브 앱" />
-  <meta name="theme-color" content="#F45D7A" />
+  <title>코스로그 · 일정 플래너 &amp; 방문 기록</title>
+  <meta name="description" content="일정 전 동선 시뮬레이션과 날짜별 방문 기록·사진 아카이브" />
+  <meta name="theme-color" content="#18181B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%23F45D7A'/><path d='M32 48 C32 48 14 36 14 23 C14 16.5 19 12 24.5 12 C28.2 12 30.8 14 32 16.6 C33.2 14 35.8 12 39.5 12 C45 12 50 16.5 50 23 C50 36 32 48 32 48 Z' fill='white'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2318181B'/><path d='M32 16C24.3 16 18 22.3 18 30C18 40.5 32 50 32 50C32 50 46 40.5 46 30C46 22.3 39.7 16 32 16ZM32 35C29.2 35 27 32.8 27 30C27 27.2 29.2 25 32 25C34.8 25 37 27.2 37 30C37 32.8 34.8 35 32 35Z' fill='white'/></svg>" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -16,251 +16,213 @@
 </head>
 <body>
   <div class="app-root">
-    <!-- ==================== TAB 1: MAP PLANNER & SIMULATOR ==================== -->
-    <section id="view-map" class="tab-view active" aria-label="데이트 코스 지도">
-      <div id="map" aria-label="데이트 코스 인터랙티브 지도"></div>
+    <!-- ==================== TAB 1: MAP ==================== -->
+    <section id="view-map" class="tab-view active" aria-label="동선 지도">
+      <div id="map" aria-label="일정 지도"></div>
 
-      <!-- Top Floating Header -->
+      <!-- Minimal Top Bar -->
       <header class="top-bar">
-        <button type="button" id="open-intro-header-btn" class="title-pill" aria-label="데이트 상세 및 일기 열기">
+        <button type="button" id="open-intro-header-btn" class="title-pill" aria-label="일정 상세 보기">
           <span id="live-clock" class="clock-chip">13:30</span>
           <div class="title-text-group">
-            <h1 id="header-course-title" class="course-title">청량리 듄3 · 울솔 데이트</h1>
+            <h1 id="header-course-title" class="course-title">청량리 · 동대문 코스</h1>
             <span id="header-course-meta" class="course-subtitle">2026.12.15 · 예정 · 5곳</span>
           </div>
         </button>
 
         <div class="top-actions">
-          <button type="button" id="btn-open-editor" class="icon-pill-btn primary" aria-label="코스 스팟 편집">
-            <span>+ 스팟</span>
-          </button>
-          <button type="button" id="btn-share-course" class="icon-pill-btn icon-only" aria-label="코스 링크 공유" title="링크 복사">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <button type="button" id="btn-open-editor" class="pill-btn dark" aria-label="코스 편집">편집</button>
+          <button type="button" id="btn-share-course" class="pill-btn icon-only" aria-label="링크 공유" title="링크 복사">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           </button>
         </div>
       </header>
 
-      <!-- Map Pick Mode Banner -->
+      <!-- Map Pick Banner -->
       <div id="pick-banner" class="pick-banner hidden" role="status">
-        <span>📍 지도에서 추가할 장소를 터치하세요</span>
+        <span>지도에서 추가할 위치를 탭하세요</span>
         <button type="button" id="btn-cancel-pick" class="pick-cancel-btn">취소</button>
       </div>
 
       <!-- Route Loading Pill -->
       <div id="route-loading" class="route-loading" role="status">
-        <span>🚶 도보 경로 계산 및 저장 중...</span>
+        <span>도보 경로 계산 중...</span>
       </div>
 
-      <!-- Right Map Floating Tools -->
-      <div class="map-fab-stack" aria-label="지도 제어">
-        <button type="button" id="btn-toggle-follow" class="map-fab active" title="커플 따라가기 ON/OFF" aria-label="커플 따라가기">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      <!-- 2 Clean Map Controls -->
+      <div class="map-fab-stack" aria-label="지도 조작">
+        <button type="button" id="btn-toggle-follow" class="map-fab active" title="이동 추적" aria-label="이동 추적">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
         </button>
         <button type="button" id="btn-fit-course" class="map-fab" title="전체 코스 보기" aria-label="전체 코스 보기">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-        </button>
-        <button type="button" id="btn-toggle-map-style" class="map-fab" title="지도 스타일 전환" aria-label="지도 스타일 전환">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
         </button>
       </div>
 
-      <!-- Bottom Timeline & Memory Dock -->
-      <section class="bottom-dock" aria-label="타임라인 및 스팟 추억 컨트롤">
-        <div class="status-row">
-          <div class="status-main">
-            <div class="status-meta">
-              <span id="phase-badge" class="phase-badge">👋 만남</span>
-              <span id="time-range-label" class="time-range-label">13:30 ~ 13:35</span>
+      <!-- Compact Bottom Timeline Card (3 Clean Rows) -->
+      <section class="bottom-dock" aria-label="타임라인 컨트롤">
+        <div class="dock-head">
+          <div class="dock-info">
+            <div class="dock-meta">
+              <span id="phase-badge" class="phase-badge">만남</span>
+              <span id="time-range-label" class="time-range-label">13:30 - 13:35</span>
             </div>
             <h2 id="active-place-name" class="active-place-name">청량리역</h2>
             <div id="active-ticket-strip" class="ticket-strip hidden"></div>
-            <p id="active-place-memo" class="active-place-memo">13:30 청량리역에서 만남!</p>
+            <p id="active-place-memo" class="active-place-memo">청량리역 앞 만남</p>
           </div>
-          <div class="ext-links">
-            <a id="link-kakao-map" class="ext-btn kakao" href="#" target="_blank" rel="noopener noreferrer">카카오맵</a>
-            <a id="link-naver-map" class="ext-btn naver" href="#" target="_blank" rel="noopener noreferrer">네이버지도</a>
+          <div class="dock-quick-btns">
+            <button type="button" id="btn-dock-media" class="mini-pill-btn" aria-label="이 장소 사진 및 영상">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="dock-media-count">사진</span>
+            </button>
+            <a id="link-kakao-map" class="mini-pill-btn map-link" href="#" target="_blank" rel="noopener noreferrer">지도앱</a>
           </div>
         </div>
 
-        <!-- Stop Memories Strip (Photos/Videos + Quick Upload) -->
-        <div id="dock-media-row" class="dock-media-row">
-          <label class="media-add-chip" for="input-stop-media">
-            <span>📷 + 사진/영상</span>
-            <input type="file" id="input-stop-media" accept="image/*,video/*" multiple hidden />
-          </label>
-          <div id="dock-media-thumbs" class="dock-media-thumbs"></div>
-        </div>
-
-        <!-- Stop Quick Chips -->
-        <div id="stop-chips" class="stop-chips" aria-label="코스 스팟 바로가기"></div>
-
-        <!-- Timeline Scrubber -->
+        <!-- Scrubber with clickable stop indicators -->
         <div class="scrubber-wrap">
           <div id="scrubber-ticks" class="scrubber-ticks"></div>
-          <input type="range" id="timeline-slider" class="timeline-slider" min="0" max="1000" value="0" aria-label="타임라인 진행률" />
+          <input type="range" id="timeline-slider" class="timeline-slider" min="0" max="1000" value="0" aria-label="타임라인" />
         </div>
 
-        <!-- Playback Controls -->
+        <!-- Minimal Controls -->
         <div class="controls-row">
           <div class="controls-left">
             <button type="button" id="btn-prev-stop" class="ctrl-btn icon-sq" aria-label="이전 장소">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <button type="button" id="btn-play-pause" class="play-btn" aria-label="시뮬레이션 재생">
+            <button type="button" id="btn-play-pause" class="play-btn" aria-label="재생 및 일시정지">
               <span id="play-icon">▶</span>
-              <span id="play-label">코스 재생</span>
+              <span id="play-label">재생</span>
             </button>
             <button type="button" id="btn-next-stop" class="ctrl-btn icon-sq" aria-label="다음 장소">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
           <div class="controls-right">
             <button type="button" id="btn-speed" class="ctrl-btn" aria-label="배속">1x</button>
             <button type="button" id="btn-replay" class="ctrl-btn icon-sq" aria-label="처음부터" title="처음부터">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
             </button>
           </div>
         </div>
       </section>
     </section>
 
-    <!-- ==================== TAB 2: CALENDAR & DATE HISTORY ==================== -->
-    <section id="view-history" class="tab-view page-scroll" aria-label="날짜별 데이트 기록">
+    <!-- ==================== TAB 2: HISTORY & FOOTPRINTS ==================== -->
+    <section id="view-history" class="tab-view page-scroll" aria-label="일정 및 기록">
       <div class="page-container">
         <div class="page-head">
-          <div>
-            <div class="page-eyebrow">PLANNER &amp; ARCHIVE</div>
-            <h2 class="page-title">우리의 데이트 기록</h2>
+          <h2 class="page-title">기록</h2>
+          <div class="head-right-group">
+            <div class="segmented" role="tablist">
+              <button type="button" class="seg-btn active" data-history-view="list">목록</button>
+              <button type="button" class="seg-btn" data-history-view="allmap">전체 지도</button>
+            </div>
+            <button type="button" id="btn-new-date" class="btn btn-dark btn-sm">+ 새 일정</button>
           </div>
-          <button type="button" id="btn-new-date" class="btn btn-primary btn-sm">+ 새 데이트</button>
         </div>
 
-        <!-- Monthly Calendar Card -->
-        <div class="card calendar-card">
-          <div class="cal-header">
-            <button type="button" id="btn-cal-prev" class="mini-action-btn" aria-label="이전 달">‹</button>
-            <strong id="cal-month-label" class="cal-month-label">2026년 12월</strong>
-            <button type="button" id="btn-cal-next" class="mini-action-btn" aria-label="다음 달">›</button>
-          </div>
-          <div class="cal-weekdays">
-            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-          </div>
-          <div id="cal-grid" class="cal-grid"></div>
-          <div id="cal-selected-bar" class="cal-selected-bar hidden">
-            <span id="cal-selected-text"></span>
-            <div class="cal-selected-actions">
-              <button type="button" id="btn-cal-clear" class="btn btn-soft btn-xs">전체 보기</button>
-              <button type="button" id="btn-cal-add-here" class="btn btn-primary btn-xs">+ 이 날 계획</button>
+        <!-- Sub-view A: Calendar + List -->
+        <div id="history-list-panel">
+          <div class="card calendar-card">
+            <div class="cal-header">
+              <button type="button" id="btn-cal-prev" class="mini-action-btn" aria-label="이전 달">‹</button>
+              <strong id="cal-month-label" class="cal-month-label">2026년 12월</strong>
+              <button type="button" id="btn-cal-next" class="mini-action-btn" aria-label="다음 달">›</button>
+            </div>
+            <div class="cal-weekdays">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div id="cal-grid" class="cal-grid"></div>
+            <div id="cal-selected-bar" class="cal-selected-bar hidden">
+              <span id="cal-selected-text"></span>
+              <div class="cal-selected-actions">
+                <button type="button" id="btn-cal-clear" class="btn btn-soft btn-xs">전체</button>
+                <button type="button" id="btn-cal-add-here" class="btn btn-dark btn-xs">+ 일정 추가</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- Filter Chips -->
-        <div class="filter-row" id="history-filters">
-          <button type="button" class="filter-pill active" data-filter="all">전체</button>
-          <button type="button" class="filter-pill" data-filter="planned">📅 예정 플래너</button>
-          <button type="button" class="filter-pill" data-filter="completed">💕 완료 추억</button>
-        </div>
-
-        <!-- Date Cards List -->
-        <div id="date-history-list" class="date-history-list"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: FOOTPRINTS CUMULATIVE MAP ==================== -->
-    <section id="view-footprints" class="tab-view" aria-label="우리의 발자취 전체 지도">
-      <div class="footprints-shell">
-        <div class="footprints-header">
-          <div>
-            <div class="page-eyebrow">OUR FOOTPRINTS</div>
-            <h2 class="page-title" style="font-size:18px;">우리가 함께 간 곳들</h2>
+          <div class="filter-row" id="history-filters">
+            <button type="button" class="filter-pill active" data-filter="all">전체</button>
+            <button type="button" class="filter-pill" data-filter="planned">예정</button>
+            <button type="button" class="filter-pill" data-filter="completed">완료</button>
           </div>
-          <button type="button" id="btn-footprints-fit" class="btn btn-soft btn-sm">전체 보기</button>
+
+          <div id="date-history-list" class="date-history-list"></div>
         </div>
 
-        <div id="footprints-stats" class="stats-grid"></div>
-        <div id="footprints-map" class="footprints-map" aria-label="누적 방문 장소 지도"></div>
+        <!-- Sub-view B: Cumulative Map -->
+        <div id="history-map-panel" class="hidden">
+          <div id="footprints-stats" class="stats-grid"></div>
+          <div id="footprints-map" class="footprints-map" aria-label="누적 방문 지도"></div>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: DB SYNC & SETTINGS ==================== -->
-    <section id="view-settings" class="tab-view page-scroll" aria-label="DB 및 설정">
+    <!-- ==================== TAB 3: SETTINGS & DB ==================== -->
+    <section id="view-settings" class="tab-view page-scroll" aria-label="저장소 및 설정">
       <div class="page-container">
         <div class="page-head">
-          <div>
-            <div class="page-eyebrow">DATABASE &amp; SYNC</div>
-            <h2 class="page-title">저장소 · 클라우드 연동</h2>
-          </div>
-          <span id="db-mode-badge" class="mode-badge local">📱 로컬 DB</span>
+          <h2 class="page-title">설정</h2>
+          <span id="db-mode-badge" class="mode-badge local">로컬 DB</span>
         </div>
 
-        <!-- Storage Status Card -->
         <div class="card">
-          <div class="section-label">현재 저장 현황</div>
+          <div class="section-label">저장 현황</div>
           <div id="storage-summary" class="storage-summary">불러오는 중...</div>
-          <p class="help-text">
-            지금은 폰 내부 <strong>IndexedDB</strong>에 일정·사진·영상이 즉시 저장됩니다. 아래에서 <strong>Supabase 무료 클라우드</strong>를 연결하면 커플 두 사람 폰이 실시간으로 동기화됩니다.
-          </p>
+          <p class="help-text">기본적으로 기기 내 IndexedDB에 저장됩니다. 아래에 Supabase를 연결하면 다른 기기와 실시간 동기화됩니다.</p>
         </div>
 
-        <!-- Supabase Cloud Sync Card -->
         <div class="card">
           <div class="section-label">
-            <span>☁️ Supabase 클라우드 DB 연결</span>
-            <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" class="text-link">무료 생성 ↗</a>
+            <span>Supabase 클라우드 동기화</span>
+            <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" class="text-link">사이트 ↗</a>
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-sb-url">Supabase Project URL</label>
+            <label class="field-label" for="cfg-sb-url">Project URL</label>
             <input type="url" id="cfg-sb-url" class="text-input" placeholder="https://xxxxxxxx.supabase.co" />
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-sb-key">Supabase Anon Public Key</label>
+            <label class="field-label" for="cfg-sb-key">Anon Public Key</label>
             <input type="password" id="cfg-sb-key" class="text-input" placeholder="eyJhbGciOiJIUzI1NiIs..." />
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-couple-code">커플 비밀코드 (두 사람 폰에 동일하게 입력)</label>
-            <input type="text" id="cfg-couple-code" class="text-input" placeholder="예: jihun-date-2026" />
+            <label class="field-label" for="cfg-couple-code">공유 코드 (두 기기에 동일하게 입력)</label>
+            <input type="text" id="cfg-couple-code" class="text-input" placeholder="예: my-course-2026" />
           </div>
-          <div class="btn-row" style="margin-top:12px;">
-            <button type="button" id="btn-connect-supabase" class="btn btn-primary btn-sm">클라우드 연결</button>
-            <button type="button" id="btn-sync-to-cloud" class="btn btn-dark btn-sm">로컬→클라우드 업로드</button>
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" id="btn-connect-supabase" class="btn btn-dark btn-sm">클라우드 연결</button>
+            <button type="button" id="btn-sync-to-cloud" class="btn btn-soft btn-sm">로컬 데이터 올리기</button>
           </div>
-          <button type="button" id="btn-switch-local" class="btn btn-soft btn-sm" style="width:100%; margin-top:8px;">로컬 DB 모드로 전환</button>
+          <button type="button" id="btn-switch-local" class="btn btn-soft btn-sm" style="width:100%; margin-top:8px;">로컬 DB로 전환</button>
 
           <details class="setup-guide">
-            <summary>📖 3분 Supabase 무료 DB 세팅 방법 보기</summary>
+            <summary>Supabase 초기 설정 방법</summary>
             <ol class="guide-steps">
-              <li><a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> 무료 가입 후 프로젝트 1개 생성 (카드 불필요)</li>
-              <li>좌측 <strong>SQL Editor</strong>에 저장소의 <code>supabase/schema.sql</code> 붙여넣고 <strong>Run</strong> 실행</li>
-              <li><strong>Project Settings → API</strong>에서 <code>Project URL</code>과 <code>anon public</code> 키를 복사해 위에 입력</li>
-              <li>두 사람 폰에 같은 <strong>커플 비밀코드</strong>를 넣고 연결하면 실시간 동기화 완료!</li>
+              <li><a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> 무료 프로젝트 생성</li>
+              <li>SQL Editor에 <code>supabase/schema.sql</code> 실행</li>
+              <li>Project Settings → API에서 URL과 anon key 입력</li>
             </ol>
-            <button type="button" id="btn-copy-sql" class="btn btn-soft btn-sm" style="width:100%; margin-top:8px;">📋 schema.sql 복사하기</button>
+            <button type="button" id="btn-copy-sql" class="btn btn-soft btn-sm" style="width:100%; margin-top:8px;">schema.sql 복사</button>
           </details>
         </div>
 
-        <!-- Kakao Local Search API Card -->
         <div class="card">
           <div class="section-label">
-            <span>🔍 카카오 장소 검색 업그레이드 (선택)</span>
-            <a href="https://developers.kakao.com" target="_blank" rel="noopener noreferrer" class="text-link">키 발급 ↗</a>
+            <span>카카오 장소 검색 키 (선택)</span>
+            <a href="https://developers.kakao.com" target="_blank" rel="noopener noreferrer" class="text-link">발급 ↗</a>
           </div>
-          <p class="help-text" style="margin-top:0;">
-            입력하지 않아도 기본 지도 검색이 동작하지만, <strong>카카오 REST API 키</strong>를 넣으면 <code>탕화쿵푸 청량리</code>, <code>울솔</code> 같은 국내 맛집 검색 정확도가 카카오맵 수준으로 올라갑니다.
-          </p>
           <div class="search-row">
-            <input type="password" id="cfg-kakao-key" class="text-input" placeholder="Kakao REST API 키 (선택)" />
-            <button type="button" id="btn-save-kakao-key" class="btn btn-dark btn-sm" style="height:40px;">저장</button>
+            <input type="password" id="cfg-kakao-key" class="text-input" placeholder="Kakao REST API 키" />
+            <button type="button" id="btn-save-kakao-key" class="btn btn-dark btn-sm" style="height:39px;">저장</button>
           </div>
-        </div>
-
-        <!-- Backup & Restore Card -->
-        <div class="card">
-          <div class="section-label">💾 데이터 백업 및 복원</div>
-          <div class="btn-row">
-            <button type="button" id="btn-export-json" class="btn btn-soft btn-sm">JSON 백업 저장</button>
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" id="btn-export-json" class="btn btn-soft btn-sm">JSON 백업</button>
             <label class="btn btn-soft btn-sm" style="cursor:pointer;">
-              <span>JSON 불러오기</span>
+              <span>JSON 복원</span>
               <input type="file" id="input-import-json" accept="application/json" hidden />
             </label>
           </div>
@@ -268,46 +230,41 @@
       </div>
     </section>
 
-    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
-    <nav class="bottom-nav" aria-label="메인 탐색">
+    <!-- ==================== CLEAN 3-TAB BOTTOM NAV ==================== -->
+    <nav class="bottom-nav" aria-label="하단 메뉴">
       <button type="button" class="nav-item active" data-tab="map">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
         <span>지도</span>
       </button>
       <button type="button" class="nav-item" data-tab="history">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>기록</span>
       </button>
-      <button type="button" class="nav-item" data-tab="footprints">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        <span>발자취</span>
-      </button>
       <button type="button" class="nav-item" data-tab="settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-        <span>DB/설정</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>설정</span>
       </button>
     </nav>
 
-    <!-- ==================== MODAL: DATE INTRO & DIARY ==================== -->
-    <div id="intro-overlay" class="overlay-backdrop open" role="dialog" aria-modal="true" aria-labelledby="intro-sheet-title">
+    <!-- ==================== SHEET: ITINERARY & DIARY ==================== -->
+    <div id="intro-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="intro-sheet-title">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
-          <h2 id="intro-sheet-title" class="sheet-title">데이트 코스 소개</h2>
+          <h2 id="intro-sheet-title" class="sheet-title">일정 상세</h2>
           <button type="button" id="btn-close-intro" class="sheet-close-btn" aria-label="닫기">✕</button>
         </div>
         <div class="sheet-body">
-          <div class="intro-hero">
+          <div class="intro-summary-box">
             <div class="intro-hero-top">
-              <span id="intro-date-badge" class="intro-tag">📅 2026.12.15</span>
-              <button type="button" id="btn-toggle-status" class="status-toggle-pill planned">예정 · 완료로 전환</button>
+              <span id="intro-date-badge" class="intro-date">2026.12.15</span>
+              <button type="button" id="btn-toggle-status" class="status-pill planned">예정 · 완료 처리</button>
             </div>
-            <h3 id="intro-course-title" class="intro-heading">청량리 듄3 · 울솔 데이트</h3>
+            <h3 id="intro-course-title" class="intro-heading">청량리 · 동대문 코스</h3>
             <div id="intro-stats" class="intro-stats"></div>
             <div class="review-box">
-              <label class="field-label" for="input-date-review" style="margin-bottom:4px;">✍️ 데이트 한줄 일기 / 총평</label>
               <div class="search-row">
-                <input type="text" id="input-date-review" class="text-input" style="height:36px; font-size:12.5px;" placeholder="예: 듄3 미쳤고 울솔 분위기 최고였던 날!" />
+                <input type="text" id="input-date-review" class="text-input" style="height:36px; font-size:12.5px;" placeholder="한줄 메모 남기기" />
                 <button type="button" id="btn-save-review" class="btn btn-dark btn-sm" style="height:36px;">저장</button>
               </div>
             </div>
@@ -315,23 +272,47 @@
           <div id="itinerary-list" class="itinerary-list"></div>
         </div>
         <div class="sheet-footer">
-          <button type="button" id="btn-intro-to-editor" class="btn btn-soft">코스 편집</button>
-          <button type="button" id="btn-start-sim" class="btn btn-primary">▶ 지도 시뮬레이션</button>
+          <button type="button" id="btn-intro-to-editor" class="btn btn-soft">편집</button>
+          <button type="button" id="btn-start-sim" class="btn btn-dark" style="flex:1;">▶ 시뮬레이션 재생</button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODAL: COURSE & SPOT EDITOR ==================== -->
+    <!-- ==================== SHEET: STOP MEDIA (PHOTO/VIDEO) ==================== -->
+    <div id="media-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="media-sheet-title">
+      <div class="sheet-panel" style="max-height:76dvh;">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 id="media-sheet-title" class="sheet-title">장소 사진 · 영상</h2>
+          <button type="button" id="btn-close-media" class="sheet-close-btn" aria-label="닫기">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="media-sheet-top">
+            <span id="media-stop-label" class="media-stop-label">청량리역</span>
+            <label class="btn btn-dark btn-sm" style="cursor:pointer;">
+              <span>+ 사진/영상 추가</span>
+              <input type="file" id="input-stop-media" accept="image/*,video/*" multiple hidden />
+            </label>
+          </div>
+          <div id="media-sheet-grid" class="media-grid"></div>
+        </div>
+        <div class="sheet-footer">
+          <a id="media-link-kakao" class="btn btn-soft" style="flex:1; text-decoration:none;" href="#" target="_blank" rel="noopener noreferrer">카카오맵</a>
+          <a id="media-link-naver" class="btn btn-soft" style="flex:1; text-decoration:none;" href="#" target="_blank" rel="noopener noreferrer">네이버지도</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SHEET: COURSE EDITOR ==================== -->
     <div id="editor-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="editor-sheet-title">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
-          <h2 id="editor-sheet-title" class="sheet-title">데이트 코스 편집</h2>
+          <h2 id="editor-sheet-title" class="sheet-title">코스 편집</h2>
           <button type="button" id="btn-close-editor" class="sheet-close-btn" aria-label="닫기">✕</button>
         </div>
         <div class="sheet-body">
           <div class="form-section">
-            <div class="section-label"><span>데이트 기본 정보</span></div>
             <div class="row-2 field-group">
               <div>
                 <label class="field-label" for="input-course-date">날짜</label>
@@ -340,102 +321,92 @@
               <div>
                 <label class="field-label" for="input-course-status">상태</label>
                 <select id="input-course-status" class="select-input">
-                  <option value="planned">📅 예정 (플래너)</option>
-                  <option value="completed">💕 완료 (추억 기록)</option>
+                  <option value="planned">예정</option>
+                  <option value="completed">완료</option>
                 </select>
               </div>
             </div>
             <div class="field-group">
-              <label class="field-label" for="input-course-title">데이트 제목</label>
-              <input type="text" id="input-course-title" class="text-input" placeholder="예: 청량리 듄3 · 울솔 데이트" />
+              <label class="field-label" for="input-course-title">일정 제목</label>
+              <input type="text" id="input-course-title" class="text-input" placeholder="예: 청량리 · 동대문 코스" />
             </div>
           </div>
 
           <div class="form-section">
             <div class="section-label">
-              <span>새 스팟 직접 추가</span>
-              <button type="button" id="btn-pick-on-map" class="btn btn-dark btn-sm">📍 지도에서 찍기</button>
+              <span>장소 추가</span>
+              <button type="button" id="btn-pick-on-map" class="btn btn-soft btn-xs">지도에서 선택</button>
             </div>
             <div class="search-row">
-              <input type="text" id="input-place-search" class="text-input" placeholder="장소 검색 (예: 성수역, 용두공원, 청량리 카페)" />
-              <button type="button" id="btn-place-search" class="btn btn-dark btn-sm" style="height:40px; padding:0 14px;">검색</button>
+              <input type="text" id="input-place-search" class="text-input" placeholder="장소명 또는 주소 검색" />
+              <button type="button" id="btn-place-search" class="btn btn-dark btn-sm" style="height:39px;">검색</button>
             </div>
-            <div id="search-engine-hint" class="help-text" style="margin:6px 0 0;"></div>
             <div id="search-results" class="search-results"></div>
-
-            <div class="field-label" style="margin-top:10px;">빠른 추가 (청량리 · 동대문 주변)</div>
-            <div class="preset-chips" id="preset-chips">
-              <button type="button" class="preset-chip" data-preset="yongdu-park">+ 용두공원 산책</button>
-              <button type="button" class="preset-chip" data-preset="cheonggyecheon">+ 청계천 산책로</button>
-              <button type="button" class="preset-chip" data-preset="ddm-office">+ 동대문구청</button>
-              <button type="button" class="preset-chip" data-preset="starbucks-cnr">+ 청량리 카페</button>
-            </div>
           </div>
 
           <div class="section-label" style="padding:0 2px;">
-            <span id="edit-stops-count">등록된 스팟 (0곳)</span>
-            <span style="font-size:11.5px; color:var(--ink-tertiary); font-weight:600;">저장 시 도보 경로 자동 DB 캐싱</span>
+            <span id="edit-stops-count">장소 (0)</span>
+            <span style="font-size:11px; color:var(--ink-tertiary); font-weight:600;">저장 시 도보 경로 자동 계산</span>
           </div>
           <div id="edit-stop-list" class="edit-stop-list"></div>
         </div>
         <div class="sheet-footer">
           <button type="button" id="btn-cancel-editor" class="btn btn-soft">취소</button>
-          <button type="button" id="btn-save-course" class="btn btn-primary">DB 저장 &amp; 시뮬레이션 ▶</button>
+          <button type="button" id="btn-save-course" class="btn btn-dark" style="flex:1;">저장</button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODAL: CREATE NEW DATE ==================== -->
+    <!-- ==================== SHEET: NEW DATE ==================== -->
     <div id="new-date-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="new-date-title">
-      <div class="sheet-panel" style="max-height:70dvh;">
+      <div class="sheet-panel" style="max-height:66dvh;">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
-          <h2 id="new-date-title" class="sheet-title">새 데이트 만들기</h2>
+          <h2 id="new-date-title" class="sheet-title">새 일정</h2>
           <button type="button" id="btn-close-new-date" class="sheet-close-btn" aria-label="닫기">✕</button>
         </div>
         <div class="sheet-body">
           <div class="form-section">
             <div class="field-group">
-              <label class="field-label" for="new-date-str">데이트 날짜</label>
+              <label class="field-label" for="new-date-str">날짜</label>
               <input type="date" id="new-date-str" class="text-input" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="new-date-name">데이트 제목</label>
-              <input type="text" id="new-date-name" class="text-input" placeholder="예: 성수동 팝업 &amp; 서울숲 데이트" />
+              <label class="field-label" for="new-date-name">제목</label>
+              <input type="text" id="new-date-name" class="text-input" placeholder="예: 성수동 코스" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="new-date-status">모드</label>
+              <label class="field-label" for="new-date-status">상태</label>
               <select id="new-date-status" class="select-input">
-                <option value="planned">📅 데이트 전 · 플래너로 계획 짜기</option>
-                <option value="completed">💕 데이트 후 · 과거 추억 기록하기</option>
+                <option value="planned">예정 (계획)</option>
+                <option value="completed">완료 (기록)</option>
               </select>
             </div>
           </div>
         </div>
         <div class="sheet-footer">
           <button type="button" id="btn-cancel-new-date" class="btn btn-soft">취소</button>
-          <button type="button" id="btn-confirm-new-date" class="btn btn-primary">만들고 스팟 추가하기</button>
+          <button type="button" id="btn-confirm-new-date" class="btn btn-dark" style="flex:1;">생성 후 장소 추가</button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODAL: FULLSCREEN MEDIA LIGHTBOX ==================== -->
-    <div id="lightbox-overlay" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="사진 및 동영상 보기">
+    <!-- ==================== FULLSCREEN LIGHTBOX ==================== -->
+    <div id="lightbox-overlay" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="미디어 보기">
       <div class="lightbox-top">
         <span id="lightbox-meta" class="lightbox-meta">1 / 1</span>
         <div style="display:flex; gap:8px;">
           <button type="button" id="btn-lightbox-delete" class="lightbox-btn danger">삭제</button>
-          <button type="button" id="btn-lightbox-close" class="lightbox-btn">✕ 닫기</button>
+          <button type="button" id="btn-lightbox-close" class="lightbox-btn">닫기</button>
         </div>
       </div>
       <div id="lightbox-stage" class="lightbox-stage"></div>
       <div class="lightbox-bottom">
-        <input type="text" id="lightbox-caption-input" class="lightbox-caption-input" placeholder="이 순간의 한줄 코멘트를 남겨보세요..." />
+        <input type="text" id="lightbox-caption-input" class="lightbox-caption-input" placeholder="메모 입력" />
         <button type="button" id="btn-lightbox-save-caption" class="lightbox-btn primary">저장</button>
       </div>
     </div>
 
-    <!-- Toast -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
