@@ -943,6 +943,7 @@ function updateExternalMapLinks(stop) {
 
 function highlightActiveStop(activeIdx, visitedUpToIdx) {
   stopMarkers.forEach((m, idx) => {
+    m.setZIndexOffset(idx === activeIdx ? 900 : 500 + idx);
     const pin = m.getElement()?.querySelector('.stop-pin');
     if (!pin) return;
     pin.classList.toggle('is-active', idx === activeIdx);
