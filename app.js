@@ -1,7 +1,8 @@
 /* =========================================================
-   코스로그 (CourseLog) · 날짜별 코스 다이어리
-   - 다이어리 탭: 지도 | 상세 | 사진 (장소별 다중 사진 + 하루 전체 사진)
-   - 기록 탭: 목록 | 달력 | 전체지도 (카테고리·검색 필터링)
+   코스로그 (CourseLog) · 캘린더 코스 다이어리
+   - 달력 홈 (메인): 월간 캘린더 (기록 있는 날 빨간 하트) + 검색/카테고리 필터 + 카드 목록
+   - 날짜 다이어리 (드릴다운): 지도 시뮬레이션 | 상세 메모·사진 | 하루 전체 사진
+   - 전체지도 탭: 누적 방문 장소 지도 + 카테고리 필터
    - 설정 탭: 로컬 IndexedDB + Supabase 클라우드 동기화
    ========================================================= */
 
@@ -199,9 +200,8 @@ function createDefaultSeedDate() {
 /* ---------- State ---------- */
 
 const state = {
-  activeTab: 'diary', // 'diary' | 'archive' | 'settings'
+  activeTab: 'calendar', // 'calendar' | 'diary' | 'allmap' | 'settings'
   diaryView: 'map', // 'map' | 'detail' | 'photos'
-  archiveView: 'list', // 'list' | 'calendar' | 'allmap'
   dates: [],
   allMedia: [],
   currentDate: null,
@@ -222,13 +222,14 @@ const state = {
   // Day Photos filters
   photoFilterStopId: 'all',
   photoFilterCategory: 'all',
-  // Archive filters
+  // Calendar Home & AllMap filters
   archiveSearch: '',
   archiveCategory: 'all',
   archiveStatus: 'all',
+  allmapCategory: 'all',
   calYear: 2026,
   calMonth: 11,
-  calSelectedDate: null,
+  emptySelectedDate: null,
   // Lightbox
   lightboxItems: [],
   lightboxIndex: 0,
@@ -727,7 +728,6 @@ function renderDiaryHeader() {
   if (!d) return;
   const stops = d.stops || [];
   const statusTxt = d.status === 'completed' ? '완료' : '예정';
-  el.headerDateChip.textContent = formatShortDate(d.dateStr);
   el.headerTitle.textContent = d.title;
   el.headerMeta.textContent = `${d.dateStr.replace(/-/g, '.')} · ${statusTxt} · ${stops.length}곳`;
   el.tabPhotoCount.textContent = String(state.currentMedia.length);
@@ -1232,7 +1232,7 @@ function closeLightbox() {
 
 /* ---------- Date Selection & Data Refresh ---------- */
 
-async function selectDate(dateObj, { targetDiaryView = 'map', autoPlay = false, switchToDiary = false } = {}) {
+async function selectDate(dateObj, { targetDiaryView = 'map', autoPlay = false, openDiary = true } = {}) {
   setPlaying(false);
   state.currentDate = clone(dateObj);
   state.currentMedia = await DataService.listMediaByDate(dateObj.id);
@@ -1252,8 +1252,14 @@ async function selectDate(dateObj, { targetDiaryView = 'map', autoPlay = false, 
   }
 
   buildTimelineSegments();
-  if (switchToDiary) switchTab('diary');
-  switchDiaryView(targetDiaryView);
+
+  if (openDiary) {
+    switchTab('diary');
+    switchDiaryView(targetDiaryView);
+    if (targetDiaryView === 'map' && map) {
+      map.invalidateSize();
+    }
+  }
 
   renderCourseOnMap();
   renderDiaryHeader();
@@ -1264,7 +1270,16 @@ async function selectDate(dateObj, { targetDiaryView = 'map', autoPlay = false, 
   state.activeStopId = null;
   updateSimulationFrame(0, false);
 
-  if (autoPlay && targetDiaryView === 'map') setTimeout(() => setPlaying(true), 250);
+  if (openDiary && targetDiaryView === 'map') {
+    setTimeout(() => {
+      if (state.activeTab === 'diary' && state.diaryView === 'map' && map) {
+        map.invalidateSize();
+        if (!state.isPlaying) fitMapToCourse();
+        updateSimulationFrame(state.progress, false);
+      }
+    }, 90);
+    if (autoPlay) setTimeout(() => setPlaying(true), 250);
+  }
 }
 
 async function refreshAllDatesList() {
@@ -1272,13 +1287,19 @@ async function refreshAllDatesList() {
   state.allMedia = await DataService.listAllMedia();
 }
 
-/* ---------- TAB 2: ARCHIVE (목록 | 달력 | 전체지도 + 카테고리 필터) ---------- */
-
-function getFilteredArchiveDates() {
-  let list = state.dates;
-  if (state.archiveView === 'calendar' && state.calSelectedDate) {
-    list = list.filter((d) => d.dateStr === state.calSelectedDate);
+function syncCalendarMonthToDate(isoStr) {
+  if (!isoStr) return;
+  const [y, m] = isoStr.split('-').map(Number);
+  if (y && m) {
+    state.calYear = y;
+    state.calMonth = m - 1;
   }
+}
+
+/* ---------- TAB 1 (MAIN HOME): CALENDAR & DIARY LIST ---------- */
+
+function getFilteredHomeDates() {
+  let list = state.dates;
   if (state.archiveStatus !== 'all') {
     list = list.filter((d) => d.status === state.archiveStatus);
   }
@@ -1297,19 +1318,10 @@ function getFilteredArchiveDates() {
   return list;
 }
 
-function renderArchiveTab() {
+function renderCalendarHome() {
+  renderCalendar();
   renderArchiveCategoryChips();
-
-  const isCal = state.archiveView === 'calendar';
-  const isMap = state.archiveView === 'allmap';
-
-  el.archiveCalendarPanel.classList.toggle('hidden', !isCal);
-  el.dateHistoryList.classList.toggle('hidden', isMap);
-  el.archiveMapPanel.classList.toggle('hidden', !isMap);
-
-  if (isCal) renderCalendar();
-  if (isMap) renderFootprintsMap();
-  else renderDateHistoryList();
+  renderDateHistoryList();
 }
 
 function renderArchiveCategoryChips() {
@@ -1327,7 +1339,7 @@ function renderArchiveCategoryChips() {
   el.archiveCatChips.querySelectorAll('[data-archive-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.archiveCategory = btn.getAttribute('data-archive-cat');
-      renderArchiveTab();
+      renderCalendarHome();
     });
   });
 }
@@ -1336,6 +1348,10 @@ function renderCalendar() {
   const y = state.calYear;
   const m = state.calMonth;
   el.calMonthLabel.textContent = `${y}년 ${m + 1}월`;
+
+  const monthPrefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
+  const monthCount = state.dates.filter((d) => (d.dateStr || '').startsWith(monthPrefix)).length;
+  el.homeMonthSummary.textContent = `${m + 1}월 기록 ${monthCount}건 · 전체 ${state.dates.length}건`;
 
   const firstDay = new Date(y, m, 1).getDay();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
@@ -1347,46 +1363,63 @@ function renderCalendar() {
     byDate.get(d.dateStr).push(d);
   });
 
+  const heartSvg = `<svg class="cal-heart" viewBox="0 0 24 24" fill="#EF4444" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
   let html = '';
   for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const entries = byDate.get(iso) || [];
-    const dots = entries.slice(0, 3).map((e) => `<span class="cal-dot ${e.status}"></span>`).join('');
-    const classes = ['cal-cell', iso === todayStr ? 'is-today' : '', state.calSelectedDate === iso ? 'selected' : '']
+    const hasEntry = entries.length > 0;
+    const classes = [
+      'cal-cell',
+      iso === todayStr ? 'is-today' : '',
+      hasEntry ? 'has-entry' : '',
+      !hasEntry && state.emptySelectedDate === iso ? 'selected' : '',
+    ]
       .filter(Boolean)
       .join(' ');
-    html += `<button type="button" class="${classes}" data-cal-day="${iso}"><span>${day}</span><span class="cal-dots">${dots}</span></button>`;
+    const aria = `${y}년 ${m + 1}월 ${day}일${hasEntry ? ` · ${entries[0].title}` : ''}`;
+    html += `<button type="button" class="${classes}" data-cal-day="${iso}" aria-label="${escapeHtml(aria)}"><span>${day}</span><span class="cal-mark-slot">${hasEntry ? heartSvg : ''}</span></button>`;
   }
   el.calGrid.innerHTML = html;
 
   el.calGrid.querySelectorAll('[data-cal-day]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const iso = btn.getAttribute('data-cal-day');
-      state.calSelectedDate = state.calSelectedDate === iso ? null : iso;
-      renderArchiveTab();
+      const entries = byDate.get(iso) || [];
+      if (entries.length > 0) {
+        state.emptySelectedDate = null;
+        await selectDate(entries[0], { openDiary: true, targetDiaryView: 'map', autoPlay: false });
+      } else {
+        state.emptySelectedDate = state.emptySelectedDate === iso ? null : iso;
+        renderCalendar();
+      }
     });
   });
 
-  if (state.calSelectedDate) {
-    el.calSelectedBar.classList.remove('hidden');
-    el.calSelectedText.textContent = formatDateKorean(state.calSelectedDate);
+  if (state.emptySelectedDate) {
+    el.calEmptyBar.classList.remove('hidden');
+    el.calEmptyText.textContent = `${formatDateKorean(state.emptySelectedDate)} · 기록 없음`;
   } else {
-    el.calSelectedBar.classList.add('hidden');
+    el.calEmptyBar.classList.add('hidden');
   }
 }
 
 function renderDateHistoryList() {
-  const list = getFilteredArchiveDates();
+  const list = getFilteredHomeDates();
+  if (el.listSectionTitle) {
+    el.listSectionTitle.textContent = `등록된 코스 기록 (${list.length})`;
+  }
 
   if (list.length === 0) {
     el.dateHistoryList.innerHTML = `
       <div class="card" style="text-align:center; padding:26px 16px;">
-        <div style="font-size:13.5px; font-weight:700; color:var(--ink-secondary); margin-bottom:10px;">조건에 맞는 다이어리 기록이 없습니다.</div>
+        <div style="font-size:13.5px; font-weight:700; color:var(--ink-secondary); margin-bottom:10px;">조건에 맞는 기록이 없습니다.</div>
         <button type="button" id="btn-empty-new-date" class="btn btn-dark btn-sm">+ 새 날짜 기록 추가</button>
       </div>
     `;
-    document.getElementById('btn-empty-new-date')?.addEventListener('click', () => openNewDateModal(state.calSelectedDate || todayIso()));
+    document.getElementById('btn-empty-new-date')?.addEventListener('click', () => openNewDateModal(state.emptySelectedDate || todayIso()));
     return;
   }
 
@@ -1394,7 +1427,6 @@ function renderDateHistoryList() {
     .map((d) => {
       const media = state.allMedia.filter((m) => m.dateId === d.id);
       const totalDist = (d.routeLegs || []).reduce((sum, l) => sum + (l.distance || 0), 0);
-      const isCurrent = state.currentDate?.id === d.id;
       const cats = getUniqueCategories(d.stops);
       const catTagsHtml = cats.map((c) => `<span class="cat-tag">#${CATEGORY_META[c].label}</span>`).join('');
       const routeText = (d.stops || []).map((s) => escapeHtml(s.name)).join(' → ');
@@ -1411,16 +1443,16 @@ function renderDateHistoryList() {
           : '';
 
       return `
-        <article class="history-card ${isCurrent ? 'is-current' : ''}">
+        <article class="history-card">
           <div class="history-card-top">
             <span class="history-date-label">${escapeHtml(formatDateKorean(d.dateStr))}</span>
             <button type="button" class="status-pill ${d.status}" data-toggle-card-status="${d.id}">
               ${d.status === 'completed' ? '완료' : '예정'}
             </button>
           </div>
-          <h3 class="history-title">${escapeHtml(d.title)}</h3>
+          <h3 class="history-title" style="cursor:pointer;" data-open-date="${d.id}" data-open-view="map">${escapeHtml(d.title)}</h3>
           <div class="cat-tag-row" style="margin:0 0 7px;">${catTagsHtml}</div>
-          <p class="history-route-line">${routeText}</p>
+          <p class="history-route-line" style="cursor:pointer;" data-open-date="${d.id}" data-open-view="map">${routeText}</p>
           ${d.review ? `<p class="history-review">${escapeHtml(d.review)}</p>` : ''}
           ${thumbsHtml}
           <div class="history-card-foot">
@@ -1437,11 +1469,11 @@ function renderDateHistoryList() {
     })
     .join('');
 
-  el.dateHistoryList.querySelectorAll('[data-open-date]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const target = state.dates.find((d) => d.id === btn.getAttribute('data-open-date'));
-      const view = btn.getAttribute('data-open-view') || 'map';
-      if (target) await selectDate(target, { switchToDiary: true, targetDiaryView: view, autoPlay: false });
+  el.dateHistoryList.querySelectorAll('[data-open-date]').forEach((node) => {
+    node.addEventListener('click', async () => {
+      const target = state.dates.find((d) => d.id === node.getAttribute('data-open-date'));
+      const view = node.getAttribute('data-open-view') || 'map';
+      if (target) await selectDate(target, { openDiary: true, targetDiaryView: view, autoPlay: false });
     });
   });
 
@@ -1466,7 +1498,7 @@ function renderDateHistoryList() {
         renderDiaryHeader();
         renderDetailView();
       }
-      renderArchiveTab();
+      renderCalendarHome();
       showToast(target.status === 'completed' ? '완료 처리됨' : '예정으로 변경됨');
     });
   });
@@ -1482,22 +1514,55 @@ function renderDateHistoryList() {
       if (!target || !confirm(`"${target.title}" 기록과 사진을 삭제할까요?`)) return;
       await DataService.deleteDate(id);
       await refreshAllDatesList();
-      if (state.currentDate?.id === id && state.dates[0]) await selectDate(state.dates[0]);
-      renderArchiveTab();
+      if (state.currentDate?.id === id && state.dates[0]) {
+        state.currentDate = clone(state.dates[0]);
+      }
+      renderCalendarHome();
       showToast('삭제되었습니다.');
     });
   });
 }
 
+/* ---------- TAB 2: CUMULATIVE FOOTPRINTS MAP ---------- */
+
+function renderAllMapTab() {
+  renderAllMapCategoryChips();
+  renderFootprintsMap();
+}
+
+function renderAllMapCategoryChips() {
+  const entries = [
+    { key: 'all', label: '전체' },
+    ...Object.entries(CATEGORY_META).map(([key, v]) => ({ key, label: v.label })),
+  ];
+  el.allmapCatChips.innerHTML = entries
+    .map(
+      (c) =>
+        `<button type="button" class="chip-btn cat ${state.allmapCategory === c.key ? 'active' : ''}" data-allmap-cat="${c.key}">${c.label}</button>`
+    )
+    .join('');
+
+  el.allmapCatChips.querySelectorAll('[data-allmap-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.allmapCategory = btn.getAttribute('data-allmap-cat');
+      renderAllMapTab();
+    });
+  });
+}
+
 function renderFootprintsMap() {
-  const filteredDates = getFilteredArchiveDates();
+  const filteredDates =
+    state.allmapCategory === 'all'
+      ? state.dates
+      : state.dates.filter((d) => (d.stops || []).some((s) => s.category === state.allmapCategory));
+
   const allStops = [];
   let totalMeters = 0;
 
   filteredDates.forEach((d) => {
     (d.routeLegs || []).forEach((l) => (totalMeters += l.distance || 0));
     (d.stops || []).forEach((s) => {
-      if (state.archiveCategory === 'all' || s.category === state.archiveCategory) {
+      if (state.allmapCategory === 'all' || s.category === state.allmapCategory) {
         allStops.push({ ...s, dateObj: d });
       }
     });
@@ -1548,7 +1613,7 @@ function renderFootprintsMap() {
         document.querySelectorAll(`[data-fp-open="${item.dateObj.id}"]`).forEach((b) => {
           b.addEventListener('click', async () => {
             await selectDate(item.dateObj, {
-              switchToDiary: true,
+              openDiary: true,
               targetDiaryView: b.getAttribute('data-fp-view') || 'map',
             });
           });
@@ -1836,6 +1901,7 @@ function enterPickOnMapMode() {
   switchTab('diary');
   switchDiaryView('map');
   el.pickBanner.classList.remove('hidden');
+  setTimeout(() => map && map.invalidateSize(), 60);
 }
 
 function exitPickOnMapMode() {
@@ -1883,15 +1949,20 @@ function switchTab(tabName) {
   state.activeTab = tabName;
   document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
   document.getElementById(`view-${tabName}`)?.classList.add('active');
+
+  const navHighlight = tabName === 'diary' ? 'calendar' : tabName;
   document.querySelectorAll('.nav-item').forEach((n) => {
-    n.classList.toggle('active', n.getAttribute('data-tab') === tabName);
+    n.classList.toggle('active', n.getAttribute('data-tab') === navHighlight);
   });
 
-  if (tabName === 'diary') {
-    if (state.diaryView === 'map') setTimeout(() => map && map.invalidateSize(), 60);
-  } else if (tabName === 'archive') {
+  if (tabName === 'calendar') {
     setPlaying(false);
-    renderArchiveTab();
+    renderCalendarHome();
+  } else if (tabName === 'diary') {
+    if (state.diaryView === 'map') setTimeout(() => map && map.invalidateSize(), 60);
+  } else if (tabName === 'allmap') {
+    setPlaying(false);
+    renderAllMapTab();
   } else if (tabName === 'settings') {
     setPlaying(false);
     renderSettingsTab();
@@ -1912,7 +1983,7 @@ function closeNewDateModal() {
 /* ---------- DOM Cache & Event Binding ---------- */
 
 function cacheDom() {
-  el.headerDateChip = document.getElementById('header-date-chip');
+  // Diary drill-down header & map
   el.headerTitle = document.getElementById('header-course-title');
   el.headerMeta = document.getElementById('header-course-meta');
   el.tabPhotoCount = document.getElementById('tab-photo-count');
@@ -1953,16 +2024,19 @@ function cacheDom() {
   el.photoCatFilters = document.getElementById('photo-cat-filters');
   el.dayPhotosGrid = document.getElementById('day-photos-grid');
 
-  // Archive tab
-  el.inputArchiveSearch = document.getElementById('input-archive-search');
-  el.archiveCatChips = document.getElementById('archive-cat-chips');
-  el.archiveCalendarPanel = document.getElementById('archive-calendar-panel');
+  // Calendar Home tab
+  el.homeMonthSummary = document.getElementById('home-month-summary');
   el.calMonthLabel = document.getElementById('cal-month-label');
   el.calGrid = document.getElementById('cal-grid');
-  el.calSelectedBar = document.getElementById('cal-selected-bar');
-  el.calSelectedText = document.getElementById('cal-selected-text');
+  el.calEmptyBar = document.getElementById('cal-empty-bar');
+  el.calEmptyText = document.getElementById('cal-empty-text');
+  el.inputArchiveSearch = document.getElementById('input-archive-search');
+  el.archiveCatChips = document.getElementById('archive-cat-chips');
+  el.listSectionTitle = document.getElementById('list-section-title');
   el.dateHistoryList = document.getElementById('date-history-list');
-  el.archiveMapPanel = document.getElementById('archive-map-panel');
+
+  // AllMap tab
+  el.allmapCatChips = document.getElementById('allmap-cat-chips');
   el.footprintsStats = document.getElementById('footprints-stats');
 
   // Settings tab
@@ -2001,13 +2075,13 @@ function cacheDom() {
 }
 
 function bindEvents() {
-  // Bottom 3-tab nav
+  // Bottom 3-tab nav (달력 | 전체지도 | 설정)
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
   });
 
-  // Top header title -> jump to Archive list to pick another date
-  document.getElementById('btn-header-to-list').addEventListener('click', () => switchTab('archive'));
+  // Back button from Diary drill-down -> Calendar Home
+  document.getElementById('btn-back-to-calendar').addEventListener('click', () => switchTab('calendar'));
 
   // 3-way Diary subview switcher (지도 | 상세 | 사진)
   document.querySelectorAll('.mode-tab').forEach((btn) => {
@@ -2121,8 +2195,10 @@ function bindEvents() {
 
     const saved = await DataService.saveDate(state.draftDate);
     await refreshAllDatesList();
+    syncCalendarMonthToDate(saved.dateStr);
+    state.emptySelectedDate = null;
     if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
-    await selectDate(saved, { targetDiaryView: state.diaryView, switchToDiary: true });
+    await selectDate(saved, { targetDiaryView: state.diaryView, openDiary: true });
     showToast('저장되었습니다.');
   });
 
@@ -2144,19 +2220,10 @@ function bindEvents() {
     }
   });
 
-  // Archive view switch (목록 | 달력 | 전체지도)
-  document.querySelectorAll('[data-archive-view]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.archiveView = btn.getAttribute('data-archive-view');
-      document.querySelectorAll('[data-archive-view]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderArchiveTab();
-    });
-  });
-
+  // Calendar Home search & status filters
   el.inputArchiveSearch.addEventListener('input', () => {
     state.archiveSearch = el.inputArchiveSearch.value;
-    renderArchiveTab();
+    renderDateHistoryList();
   });
 
   document.getElementById('archive-status-filters').querySelectorAll('[data-status-filter]').forEach((btn) => {
@@ -2164,17 +2231,18 @@ function bindEvents() {
       state.archiveStatus = btn.getAttribute('data-status-filter');
       document.getElementById('archive-status-filters').querySelectorAll('[data-status-filter]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      renderArchiveTab();
+      renderDateHistoryList();
     });
   });
 
-  // Calendar controls
+  // Calendar month navigation & empty-date add bar
   document.getElementById('btn-cal-prev').addEventListener('click', () => {
     state.calMonth--;
     if (state.calMonth < 0) {
       state.calMonth = 11;
       state.calYear--;
     }
+    state.emptySelectedDate = null;
     renderCalendar();
   });
   document.getElementById('btn-cal-next').addEventListener('click', () => {
@@ -2183,14 +2251,18 @@ function bindEvents() {
       state.calMonth = 0;
       state.calYear++;
     }
+    state.emptySelectedDate = null;
     renderCalendar();
   });
   document.getElementById('btn-cal-clear').addEventListener('click', () => {
-    state.calSelectedDate = null;
-    renderArchiveTab();
+    state.emptySelectedDate = null;
+    renderCalendar();
   });
-  document.getElementById('btn-cal-add-here').addEventListener('click', () => openNewDateModal(state.calSelectedDate));
-  document.getElementById('btn-new-date').addEventListener('click', () => openNewDateModal(state.calSelectedDate || todayIso()));
+  document.getElementById('btn-cal-add-here').addEventListener('click', () => openNewDateModal(state.emptySelectedDate));
+  document.getElementById('btn-new-date').addEventListener('click', () => openNewDateModal(state.emptySelectedDate || todayIso()));
+
+  // AllMap fit button
+  document.getElementById('btn-allmap-fit').addEventListener('click', () => renderAllMapTab());
 
   // New Date Modal
   document.getElementById('btn-close-new-date').addEventListener('click', closeNewDateModal);
@@ -2228,8 +2300,10 @@ function bindEvents() {
     };
     const saved = await DataService.saveDate(created);
     await refreshAllDatesList();
+    syncCalendarMonthToDate(saved.dateStr);
+    state.emptySelectedDate = null;
     closeNewDateModal();
-    await selectDate(saved, { switchToDiary: true, targetDiaryView: 'map' });
+    await selectDate(saved, { openDiary: true, targetDiaryView: 'map' });
     openEditor();
   });
 
@@ -2250,7 +2324,7 @@ function bindEvents() {
     try {
       await SupabaseStore.testConnection(nextCfg);
       saveConfig(nextCfg);
-      await bootDataAndRender();
+      await bootDataAndRender({ stayOnCurrentTab: true });
       renderSettingsTab();
       showToast('Supabase 클라우드 연결 완료');
     } catch (err) {
@@ -2275,7 +2349,7 @@ function bindEvents() {
       await SupabaseStore.testConnection(nextCfg);
       const res = await DataService.syncLocalToCloud(nextCfg);
       saveConfig(nextCfg);
-      await bootDataAndRender();
+      await bootDataAndRender({ stayOnCurrentTab: true });
       renderSettingsTab();
       showToast(`동기화 완료 (일정 ${res.datesCount}건, 사진/영상 ${res.mediaCount}개)`);
     } catch (err) {
@@ -2287,7 +2361,7 @@ function bindEvents() {
     const cfg = loadConfig();
     cfg.mode = 'local';
     saveConfig(cfg);
-    await bootDataAndRender();
+    await bootDataAndRender({ stayOnCurrentTab: true });
     renderSettingsTab();
     showToast('로컬 DB 모드로 전환됨');
   });
@@ -2325,7 +2399,7 @@ function bindEvents() {
     if (!file) return;
     try {
       const count = await DataService.importBackupJson(await file.text());
-      await bootDataAndRender();
+      await bootDataAndRender({ stayOnCurrentTab: true });
       renderSettingsTab();
       showToast(`${count}건 복원 완료`);
     } catch (err) {
@@ -2369,7 +2443,7 @@ function bindEvents() {
       renderDockPhotosForStop(state.activeStopId || state.currentDate.stops[0]?.id);
       renderDetailView();
       renderDayPhotosView();
-      if (state.activeTab === 'archive') renderArchiveTab();
+      if (state.activeTab === 'calendar') renderCalendarHome();
     }
     showToast('삭제되었습니다.');
   });
@@ -2377,7 +2451,7 @@ function bindEvents() {
 
 /* ---------- Boot ---------- */
 
-async function bootDataAndRender() {
+async function bootDataAndRender({ stayOnCurrentTab = false } = {}) {
   await refreshAllDatesList();
 
   if (window.location.hash && window.location.hash.startsWith('#c=')) {
@@ -2385,8 +2459,9 @@ async function bootDataAndRender() {
     if (shared) {
       const saved = await DataService.saveDate(shared);
       await refreshAllDatesList();
+      syncCalendarMonthToDate(saved.dateStr);
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      await selectDate(saved, { targetDiaryView: 'map' });
+      await selectDate(saved, { openDiary: true, targetDiaryView: 'map' });
       showToast('공유 코스를 불러왔습니다.');
       return;
     }
@@ -2398,14 +2473,14 @@ async function bootDataAndRender() {
   }
 
   const latest = state.dates[0];
-  if (latest?.dateStr) {
-    const [y, m] = latest.dateStr.split('-').map(Number);
-    if (y && m) {
-      state.calYear = y;
-      state.calMonth = m - 1;
-    }
+  syncCalendarMonthToDate(latest?.dateStr);
+  state.currentDate = latest ? clone(latest) : null;
+
+  if (!stayOnCurrentTab) {
+    switchTab('calendar');
+  } else if (state.activeTab === 'calendar') {
+    renderCalendarHome();
   }
-  await selectDate(latest, { targetDiaryView: 'map' });
 }
 
 async function boot() {
