@@ -1,5 +1,8 @@
 /* =========================================================
-   코스로그 (CourseLog) · 일정 플래너 & 방문 기록 앱
+   코스로그 (CourseLog) · 날짜별 코스 다이어리
+   - 다이어리 탭: 지도 | 상세 | 사진 (장소별 다중 사진 + 하루 전체 사진)
+   - 기록 탭: 목록 | 달력 | 전체지도 (카테고리·검색 필터링)
+   - 설정 탭: 로컬 IndexedDB + Supabase 클라우드 동기화
    ========================================================= */
 
 import { DataService, SupabaseStore, loadConfig, saveConfig } from './db.js';
@@ -8,11 +11,11 @@ const CATEGORY_META = {
   meet: { label: '만남', defaultBubble: '출발 지점 도착' },
   food: { label: '식사', defaultBubble: '식사 중' },
   movie: { label: '영화', defaultBubble: '영화 관람 중' },
+  cafe: { label: '카페', defaultBubble: '카페 휴식' },
   shop: { label: '쇼핑', defaultBubble: '구경 중' },
   drink: { label: '술/바', defaultBubble: '저녁 한잔' },
-  cafe: { label: '카페', defaultBubble: '카페 휴식' },
   walk: { label: '산책', defaultBubble: '산책 중' },
-  etc: { label: '장소', defaultBubble: '체류 중' },
+  etc: { label: '기타', defaultBubble: '체류 중' },
 };
 
 const PREBAKED_LEGS = {
@@ -171,7 +174,7 @@ function createDefaultSeedDate() {
         endTime: '18:45',
         lat: 37.580115,
         lng: 127.04731,
-        memo: '영화 끝나고 롯데몰 구경',
+        memo: '영화 후 롯데몰 구경',
         bubble: '롯데몰 구경 중',
         walkBubble: '울솔로 도보 이동 중',
       },
@@ -196,8 +199,9 @@ function createDefaultSeedDate() {
 /* ---------- State ---------- */
 
 const state = {
-  activeTab: 'map',
-  historyView: 'list', // 'list' | 'allmap'
+  activeTab: 'diary', // 'diary' | 'archive' | 'settings'
+  diaryView: 'map', // 'map' | 'detail' | 'photos'
+  archiveView: 'list', // 'list' | 'calendar' | 'allmap'
   dates: [],
   allMedia: [],
   currentDate: null,
@@ -215,10 +219,17 @@ const state = {
   lastPanTs: 0,
   lastFaceLeft: false,
   activeStopId: null,
+  // Day Photos filters
+  photoFilterStopId: 'all',
+  photoFilterCategory: 'all',
+  // Archive filters
+  archiveSearch: '',
+  archiveCategory: 'all',
+  archiveStatus: 'all',
   calYear: 2026,
   calMonth: 11,
   calSelectedDate: null,
-  historyFilter: 'all',
+  // Lightbox
   lightboxItems: [],
   lightboxIndex: 0,
 };
@@ -250,6 +261,12 @@ function formatDateKorean(isoStr) {
   if (!y || !m || !day) return isoStr;
   const days = ['일', '월', '화', '수', '목', '금', '토'];
   return `${y}.${String(m).padStart(2, '0')}.${String(day).padStart(2, '0')} (${days[new Date(y, m - 1, day).getDay()]})`;
+}
+
+function formatShortDate(isoStr) {
+  if (!isoStr) return '';
+  const parts = isoStr.split('-');
+  return parts.length === 3 ? `${parts[1]}.${parts[2]}` : isoStr;
 }
 
 function parseMinutes(hhmm) {
@@ -299,6 +316,15 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function getUniqueCategories(stops) {
+  const seen = [];
+  (stops || []).forEach((s) => {
+    const c = CATEGORY_META[s.category] ? s.category : 'etc';
+    if (!seen.includes(c)) seen.push(c);
+  });
+  return seen;
+}
+
 function showToast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
@@ -314,6 +340,7 @@ function encodeDateToHash(dateObj) {
     t: dateObj.title,
     st: dateObj.status,
     rv: dateObj.review || '',
+    rt: dateObj.rating || 5,
     s: dateObj.stops.map((s) => ({
       n: s.name,
       a: s.address || '',
@@ -349,7 +376,7 @@ function decodeDateFromHash(hashStr) {
       title: parsed.t || '공유 코스',
       status: parsed.st === 'completed' ? 'completed' : 'planned',
       review: parsed.rv || '',
-      rating: 5,
+      rating: parsed.rt || 5,
       stops: parsed.s.map((s, idx) => ({
         id: `stop-shared-${idx}-${Date.now()}`,
         name: s.n,
@@ -572,7 +599,7 @@ function evaluateTimeline(progress) {
   };
 }
 
-/* ---------- Minimalist Modern 2-Person Walker SVG ---------- */
+/* ---------- Minimalist 2-Person Walker SVG ---------- */
 
 function createWalkerIconHtml() {
   return `
@@ -580,12 +607,10 @@ function createWalkerIconHtml() {
       <div id="couple-bubble" class="couple-bubble">청량리역 도착</div>
       <div class="couple-avatar">
         <div class="couple-avatar-inner">
-          <svg viewBox="0 0 64 64" width="48" height="48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="46" height="46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <circle cx="32" cy="32" r="28" fill="#18181B" stroke="#FFFFFF" stroke-width="3.5"/>
-            <!-- Person A (Left, slate/white) -->
             <circle cx="24" cy="22" r="5.2" fill="#FFFFFF"/>
             <path d="M16 42 C16 34 19 30 24 30 C29 30 32 34 32 42" fill="#FFFFFF"/>
-            <!-- Person B (Right, cobalt accent) -->
             <circle cx="40" cy="23.5" r="4.8" fill="#93C5FD"/>
             <path d="M33 42 C33 35 35.8 31.5 40 31.5 C44.2 31.5 47 35 47 42" fill="#60A5FA"/>
           </svg>
@@ -689,21 +714,23 @@ function fitMapToCourse() {
     return;
   }
   map.fitBounds(L.latLngBounds(pts), {
-    paddingTopLeft: [56, 98],
-    paddingBottomRight: [56, 200],
+    paddingTopLeft: [48, 56],
+    paddingBottomRight: [48, 225],
     maxZoom: 16,
   });
 }
 
-/* ---------- Header, Ticks & Dock Sync ---------- */
+/* ---------- Diary Header + Map Dock Sync ---------- */
 
-function renderHeaderAndTicks() {
+function renderDiaryHeader() {
   const d = state.currentDate;
   if (!d) return;
   const stops = d.stops || [];
   const statusTxt = d.status === 'completed' ? '완료' : '예정';
+  el.headerDateChip.textContent = formatShortDate(d.dateStr);
   el.headerTitle.textContent = d.title;
   el.headerMeta.textContent = `${d.dateStr.replace(/-/g, '.')} · ${statusTxt} · ${stops.length}곳`;
+  el.tabPhotoCount.textContent = String(state.currentMedia.length);
 
   const staySegs = state.segments.filter((s) => s.type === 'stay');
   el.scrubberTicks.innerHTML = staySegs
@@ -718,11 +745,26 @@ function renderHeaderAndTicks() {
   });
 }
 
-function syncDockMediaCount(stopId) {
+function renderDockPhotosForStop(stopId) {
   state.activeStopId = stopId;
-  const count = state.currentMedia.filter((m) => m.stopId === stopId).length;
-  el.dockMediaCount.textContent = count > 0 ? `사진 ${count}` : '사진';
-  el.btnDockMedia.classList.toggle('has-media', count > 0);
+  const items = state.currentMedia.filter((m) => m.stopId === stopId);
+  if (items.length === 0) {
+    el.dockPhotoThumbs.innerHTML = `<span class="dock-thumb-hint">이 장소의 사진·영상을 여러 장 추가할 수 있습니다</span>`;
+    return;
+  }
+  el.dockPhotoThumbs.innerHTML = items
+    .map((m, idx) => {
+      const inner =
+        m.mediaType === 'video'
+          ? `<video src="${m.url}" muted playsinline></video>`
+          : `<img src="${m.url}" alt="${escapeHtml(m.caption || '')}" loading="lazy" />`;
+      return `<button type="button" class="dock-thumb-btn" data-dock-lb="${idx}">${inner}</button>`;
+    })
+    .join('');
+
+  el.dockPhotoThumbs.querySelectorAll('[data-dock-lb]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(items, Number(btn.getAttribute('data-dock-lb'))));
+  });
 }
 
 function updateSimulationFrame(progress, allowPan = true) {
@@ -755,9 +797,9 @@ function updateSimulationFrame(progress, allowPan = true) {
     el.activeTicketStrip.classList.add('hidden');
     el.activeTicketStrip.innerHTML = '';
     el.activePlaceMemo.textContent = `${formatWalkMin(snap.leg.duration, snap.leg.distance)} · 도보 경로`;
-    updateExternalMapLink(snap.toStop);
+    updateExternalMapLinks(snap.toStop);
     highlightActiveStop(snap.toIndex, snap.fromIndex);
-    syncDockMediaCount(snap.toStop.id);
+    if (state.activeStopId !== snap.toStop.id) renderDockPhotosForStop(snap.toStop.id);
   } else {
     const meta = CATEGORY_META[snap.stop.category] || CATEGORY_META.etc;
     if (stageEl) {
@@ -785,9 +827,9 @@ function updateSimulationFrame(progress, allowPan = true) {
       el.activeTicketStrip.innerHTML = '';
       el.activePlaceMemo.textContent = snap.stop.memo || snap.stop.address || '';
     }
-    updateExternalMapLink(snap.stop);
+    updateExternalMapLinks(snap.stop);
     highlightActiveStop(snap.stopIndex, snap.stopIndex - 1);
-    syncDockMediaCount(snap.stop.id);
+    if (state.activeStopId !== snap.stop.id) renderDockPhotosForStop(snap.stop.id);
   }
 
   const staySegs = state.segments.filter((s) => s.type === 'stay');
@@ -804,14 +846,16 @@ function updateSimulationFrame(progress, allowPan = true) {
     if (now - state.lastPanTs > 420) {
       state.lastPanTs = now;
       const targetPt = map.project([snap.lat, snap.lng], map.getZoom());
-      targetPt.y += 55;
+      targetPt.y += 75;
       map.panTo(map.unproject(targetPt, map.getZoom()), { animate: true, duration: 0.45, easeLinearity: 0.35 });
     }
   }
 }
 
-function updateExternalMapLink(stop) {
+function updateExternalMapLinks(stop) {
+  const q = encodeURIComponent(stop.name + (stop.address ? ' ' + stop.address.split(' ').slice(0, 2).join(' ') : ''));
   el.linkKakao.href = `https://map.kakao.com/link/map/${encodeURIComponent(stop.name)},${stop.lat},${stop.lng}`;
+  el.linkNaver.href = `https://map.naver.com/p/search/${q}`;
 }
 
 function highlightActiveStop(activeIdx, visitedUpToIdx) {
@@ -871,53 +915,265 @@ function setFollowCouple(enabled) {
   el.btnToggleFollow.classList.toggle('active', enabled);
 }
 
-/* ---------- Stop Media Sheet & Lightbox ---------- */
+/* ---------- SUB-VIEW 1B: DETAILED DIARY ---------- */
 
-function openMediaSheet(stopId) {
-  if (!state.currentDate) return;
-  const stop = state.currentDate.stops.find((s) => s.id === stopId) || state.currentDate.stops[0];
-  if (!stop) return;
-  state.activeStopId = stop.id;
-  el.mediaStopLabel.textContent = `${stop.name} (${stop.startTime} - ${stop.endTime})`;
-  const q = encodeURIComponent(stop.name + (stop.address ? ' ' + stop.address.split(' ').slice(0, 2).join(' ') : ''));
-  el.mediaLinkKakao.href = `https://map.kakao.com/link/map/${encodeURIComponent(stop.name)},${stop.lat},${stop.lng}`;
-  el.mediaLinkNaver.href = `https://map.naver.com/p/search/${q}`;
+function renderDetailView() {
+  const d = state.currentDate;
+  if (!d) return;
+  const stops = d.stops || [];
+  const totalDist = state.legs.reduce((sum, l) => sum + (l ? l.distance : 0), 0);
+  const totalDurSec = state.legs.reduce((sum, l) => sum + (l ? l.duration : 0), 0);
+  const firstTime = stops[0]?.startTime || '13:30';
+  const lastTime = stops[stops.length - 1]?.endTime || '21:30';
 
-  renderMediaSheetGrid();
-  el.mediaOverlay.classList.add('open');
-}
+  el.detailDateLabel.textContent = formatDateKorean(d.dateStr);
+  el.btnDetailToggleStatus.className = `status-pill ${d.status}`;
+  el.btnDetailToggleStatus.textContent = d.status === 'completed' ? '완료 · 예정으로' : '예정 · 완료로 전환';
+  el.detailTitle.textContent = d.title;
+  el.inputDayDiary.value = d.review || '';
 
-function renderMediaSheetGrid() {
-  const items = state.currentMedia.filter((m) => m.stopId === state.activeStopId);
-  if (items.length === 0) {
-    el.mediaSheetGrid.innerHTML = `<div class="media-empty">등록된 사진이나 영상이 없습니다.<br>위 버튼으로 추가할 수 있습니다.</div>`;
-    return;
-  }
-  el.mediaSheetGrid.innerHTML = items
-    .map((m, idx) => {
-      const inner =
-        m.mediaType === 'video'
-          ? `<video src="${m.url}" muted playsinline></video><span class="media-video-badge">영상</span>`
-          : `<img src="${m.url}" alt="${escapeHtml(m.caption || '')}" loading="lazy" />`;
-      return `<button type="button" class="media-grid-item" data-open-lb="${idx}">${inner}</button>`;
-    })
+  el.detailSummaryPills.innerHTML = `
+    <span class="stat-pill">${escapeHtml(firstTime)} - ${escapeHtml(lastTime)}</span>
+    <span class="stat-pill">${stops.length}곳</span>
+    <span class="stat-pill">${formatDistance(totalDist)} (${formatWalkMin(totalDurSec, totalDist)})</span>
+    <span class="stat-pill">사진 ${state.currentMedia.length}</span>
+  `;
+
+  const cats = getUniqueCategories(stops);
+  el.detailCategoryTags.innerHTML = cats
+    .map((c) => `<span class="cat-tag">#${CATEGORY_META[c].label}</span>`)
     .join('');
 
-  el.mediaSheetGrid.querySelectorAll('[data-open-lb]').forEach((btn) => {
-    btn.addEventListener('click', () => openLightbox(items, Number(btn.getAttribute('data-open-lb'))));
+  const curRating = d.rating || 5;
+  el.detailRatingRow.innerHTML = [1, 2, 3, 4, 5]
+    .map((n) => `<button type="button" class="star-btn ${n <= curRating ? 'on' : ''}" data-set-rating="${n}">★</button>`)
+    .join('');
+
+  el.detailRatingRow.querySelectorAll('[data-set-rating]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      state.currentDate.rating = Number(btn.getAttribute('data-set-rating'));
+      await DataService.saveDate(state.currentDate);
+      await refreshAllDatesList();
+      renderDetailView();
+      showToast(`평점 ${state.currentDate.rating}점 저장`);
+    });
+  });
+
+  // Render stop-by-stop detailed cards with inline note & per-stop multi-photo grid
+  let html = '';
+  stops.forEach((s, i) => {
+    const meta = CATEGORY_META[s.category] || CATEGORY_META.etc;
+    const stopMedia = state.currentMedia.filter((m) => m.stopId === s.id);
+    const ticketHtml =
+      s.ticket && (s.ticket.movie || s.ticket.hall || s.ticket.seats)
+        ? `<div class="detail-ticket-box">${[s.ticket.movie, s.ticket.hall, s.ticket.seats].filter(Boolean).map((v) => `<span>${escapeHtml(v)}</span>`).join('<span>·</span>')}</div>`
+        : '';
+
+    const mediaTilesHtml = stopMedia
+      .map((m, mIdx) => {
+        const inner =
+          m.mediaType === 'video'
+            ? `<video src="${m.url}" muted playsinline></video><span class="photo-tile-badge">영상</span>`
+            : `<img src="${m.url}" alt="${escapeHtml(m.caption || '')}" loading="lazy" />`;
+        return `<button type="button" class="photo-tile" data-detail-open-lb="${s.id}" data-lb-idx="${mIdx}">${inner}</button>`;
+      })
+      .join('');
+
+    html += `
+      <article class="detail-stop-card">
+        <div class="detail-stop-head">
+          <div class="detail-stop-title-wrap">
+            <span class="detail-stop-num">${i + 1}</span>
+            <div>
+              <h3 class="detail-stop-name">${escapeHtml(s.name)}</h3>
+              <div style="font-size:11px; color:var(--ink-secondary); font-weight:700;">${escapeHtml(s.startTime)} - ${escapeHtml(s.endTime)} · ${meta.label}</div>
+            </div>
+          </div>
+          <button type="button" class="mini-pill-btn" data-detail-jump-map="${i}">지도 보기</button>
+        </div>
+        ${s.address ? `<div class="detail-stop-sub">${escapeHtml(s.address)}</div>` : ''}
+        ${ticketHtml}
+
+        <div class="stop-inline-note">
+          <input type="text" class="text-input" style="height:34px; font-size:12px;" data-stop-note-input="${s.id}" value="${escapeHtml(s.memo || '')}" placeholder="이 장소 메모 남기기" />
+          <button type="button" class="btn btn-soft btn-xs" style="height:34px;" data-save-stop-note="${s.id}">저장</button>
+        </div>
+
+        <div class="detail-photo-grid">
+          ${mediaTilesHtml}
+          <label class="photo-tile-add">
+            <span style="font-size:18px; line-height:1;">+</span>
+            <span>사진 추가</span>
+            <input type="file" accept="image/*,video/*" multiple hidden data-stop-file-input="${s.id}" />
+          </label>
+        </div>
+      </article>
+    `;
+
+    if (i < stops.length - 1 && state.legs[i]) {
+      const leg = state.legs[i];
+      html += `<div class="detail-walk-divider">도보 이동 · ${formatDistance(leg.distance)} (${formatWalkMin(leg.duration, leg.distance)})</div>`;
+    }
+  });
+
+  el.detailStopsList.innerHTML = html;
+
+  // Bind detail stop actions
+  el.detailStopsList.querySelectorAll('[data-detail-jump-map]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-detail-jump-map'));
+      switchDiaryView('map');
+      setTimeout(() => jumpToStop(idx), 80);
+    });
+  });
+
+  el.detailStopsList.querySelectorAll('[data-save-stop-note]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.getAttribute('data-save-stop-note');
+      const input = el.detailStopsList.querySelector(`[data-stop-note-input="${sid}"]`);
+      const targetStop = state.currentDate.stops.find((s) => s.id === sid);
+      if (!targetStop || !input) return;
+      targetStop.memo = input.value.trim();
+      if (targetStop.memo) targetStop.bubble = targetStop.memo.slice(0, 22);
+      await DataService.saveDate(state.currentDate);
+      await refreshAllDatesList();
+      updateSimulationFrame(state.progress, false);
+      showToast('장소 메모 저장됨');
+    });
+  });
+
+  el.detailStopsList.querySelectorAll('[data-stop-file-input]').forEach((input) => {
+    input.addEventListener('change', async (e) => {
+      const sid = input.getAttribute('data-stop-file-input');
+      await uploadMediaFilesToStop(sid, e.target.files);
+      e.target.value = '';
+    });
+  });
+
+  el.detailStopsList.querySelectorAll('[data-detail-open-lb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sid = btn.getAttribute('data-detail-open-lb');
+      const idx = Number(btn.getAttribute('data-lb-idx'));
+      const items = state.currentMedia.filter((m) => m.stopId === sid);
+      openLightbox(items, idx);
+    });
   });
 }
 
-async function handleMediaUpload(files) {
+/* ---------- SUB-VIEW 1C: DAY ALL PHOTOS (장소별 · 카테고리별 필터) ---------- */
+
+function renderDayPhotosView() {
+  const d = state.currentDate;
+  if (!d) return;
+  const stops = d.stops || [];
+  const stopMap = new Map(stops.map((s, idx) => [s.id, { ...s, idx }]));
+
+  // Populate stop selector for bulk upload
+  const prevSel = el.selectUploadStop.value;
+  el.selectUploadStop.innerHTML = stops
+    .map((s, idx) => `<option value="${s.id}">${idx + 1}. ${escapeHtml(s.name)} (${(CATEGORY_META[s.category] || CATEGORY_META.etc).label})</option>`)
+    .join('');
+  if (prevSel && stopMap.has(prevSel)) {
+    el.selectUploadStop.value = prevSel;
+  } else if (state.activeStopId && stopMap.has(state.activeStopId)) {
+    el.selectUploadStop.value = state.activeStopId;
+  }
+
+  // Stop filter chips
+  const stopFilterChips = [
+    { id: 'all', label: `전체 장소 (${state.currentMedia.length})` },
+    ...stops.map((s, idx) => {
+      const cnt = state.currentMedia.filter((m) => m.stopId === s.id).length;
+      return { id: s.id, label: `${idx + 1}. ${s.name}${cnt ? ` (${cnt})` : ''}` };
+    }),
+  ];
+
+  el.photoStopFilters.innerHTML = stopFilterChips
+    .map(
+      (c) =>
+        `<button type="button" class="chip-btn ${state.photoFilterStopId === c.id ? 'active' : ''}" data-photo-stop="${c.id}">${escapeHtml(c.label)}</button>`
+    )
+    .join('');
+
+  el.photoStopFilters.querySelectorAll('[data-photo-stop]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.photoFilterStopId = btn.getAttribute('data-photo-stop');
+      state.photoFilterCategory = 'all';
+      renderDayPhotosView();
+    });
+  });
+
+  // Category filter chips for this day
+  const cats = getUniqueCategories(stops);
+  el.photoCatFilters.innerHTML = [
+    { key: 'all', label: '전체 카테고리' },
+    ...cats.map((c) => {
+      const cnt = state.currentMedia.filter((m) => stopMap.get(m.stopId)?.category === c).length;
+      return { key: c, label: `${CATEGORY_META[c].label}${cnt ? ` (${cnt})` : ''}` };
+    }),
+  ]
+    .map(
+      (c) =>
+        `<button type="button" class="chip-btn cat ${state.photoFilterCategory === c.key ? 'active' : ''}" data-photo-cat="${c.key}">${escapeHtml(c.label)}</button>`
+    )
+    .join('');
+
+  el.photoCatFilters.querySelectorAll('[data-photo-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.photoFilterCategory = btn.getAttribute('data-photo-cat');
+      state.photoFilterStopId = 'all';
+      renderDayPhotosView();
+    });
+  });
+
+  // Filter day photos
+  let filtered = state.currentMedia;
+  if (state.photoFilterStopId !== 'all') {
+    filtered = filtered.filter((m) => m.stopId === state.photoFilterStopId);
+  }
+  if (state.photoFilterCategory !== 'all') {
+    filtered = filtered.filter((m) => stopMap.get(m.stopId)?.category === state.photoFilterCategory);
+  }
+
+  if (filtered.length === 0) {
+    el.dayPhotosGrid.innerHTML = `
+      <div class="photo-empty-box">
+        <div style="font-weight:800; color:var(--ink-primary); margin-bottom:4px;">등록된 사진이 없습니다</div>
+        <div>위에서 장소를 고르고 <strong>+ 여러 장 추가</strong>로 사진·영상을 올려보세요.</div>
+      </div>
+    `;
+    return;
+  }
+
+  el.dayPhotosGrid.innerHTML = filtered
+    .map((m, idx) => {
+      const st = stopMap.get(m.stopId);
+      const badgeText = st ? st.name : '장소';
+      const inner =
+        m.mediaType === 'video'
+          ? `<video src="${m.url}" muted playsinline></video><span class="photo-tile-badge">영상 · ${escapeHtml(badgeText)}</span>`
+          : `<img src="${m.url}" alt="${escapeHtml(m.caption || '')}" loading="lazy" /><span class="photo-tile-badge">${escapeHtml(badgeText)}</span>`;
+      return `<button type="button" class="photo-tile" data-day-lb="${idx}">${inner}</button>`;
+    })
+    .join('');
+
+  el.dayPhotosGrid.querySelectorAll('[data-day-lb]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(filtered, Number(btn.getAttribute('data-day-lb'))));
+  });
+}
+
+/* ---------- Media Upload & Lightbox ---------- */
+
+async function uploadMediaFilesToStop(stopId, files) {
   if (!files || files.length === 0 || !state.currentDate) return;
-  const stopId = state.activeStopId || state.currentDate.stops[0]?.id;
-  if (!stopId) return;
+  const targetStopId = stopId || state.activeStopId || state.currentDate.stops[0]?.id;
+  if (!targetStopId) return;
 
   showToast(`${files.length}개 파일 저장 중...`);
   let uploaded = 0;
   for (const file of Array.from(files)) {
     try {
-      await DataService.addMedia({ dateId: state.currentDate.id, stopId, file, caption: '' });
+      await DataService.addMedia({ dateId: state.currentDate.id, stopId: targetStopId, file, caption: '' });
       uploaded++;
     } catch (err) {
       showToast(err.message || '업로드 실패');
@@ -928,10 +1184,10 @@ async function handleMediaUpload(files) {
     state.currentMedia = await DataService.listMediaByDate(state.currentDate.id);
     await refreshAllDatesList();
     renderCourseOnMap();
-    renderHeaderAndTicks();
-    renderIntroSheet();
-    renderMediaSheetGrid();
-    syncDockMediaCount(stopId);
+    renderDiaryHeader();
+    renderDockPhotosForStop(state.activeStopId || targetStopId);
+    renderDetailView();
+    renderDayPhotosView();
     showToast(`${uploaded}개 저장 완료`);
   }
 }
@@ -947,8 +1203,22 @@ function openLightbox(items, index = 0) {
 function renderLightbox() {
   const item = state.lightboxItems[state.lightboxIndex];
   if (!item) return;
+
   el.lightboxMeta.textContent = `${state.lightboxIndex + 1} / ${state.lightboxItems.length}`;
+  // Find stop & category label
+  let placeLabel = '';
+  const dateObj = state.dates.find((d) => d.id === item.dateId) || state.currentDate;
+  const stop = dateObj?.stops?.find((s) => s.id === item.stopId);
+  if (stop) {
+    const cat = (CATEGORY_META[stop.category] || CATEGORY_META.etc).label;
+    placeLabel = `${stop.name} · ${cat}`;
+  }
+  el.lightboxPlaceTag.textContent = placeLabel;
+
   el.lightboxCaptionInput.value = item.caption || '';
+  el.btnLightboxPrev.disabled = state.lightboxIndex <= 0;
+  el.btnLightboxNext.disabled = state.lightboxIndex >= state.lightboxItems.length - 1;
+
   el.lightboxStage.innerHTML =
     item.mediaType === 'video'
       ? `<video src="${item.url}" controls autoplay playsinline></video>`
@@ -960,91 +1230,15 @@ function closeLightbox() {
   el.lightboxStage.innerHTML = '';
 }
 
-/* ---------- Itinerary & Diary Sheet ---------- */
+/* ---------- Date Selection & Data Refresh ---------- */
 
-function renderIntroSheet() {
-  const d = state.currentDate;
-  if (!d) return;
-  const stops = d.stops || [];
-  const totalDist = state.legs.reduce((sum, l) => sum + (l ? l.distance : 0), 0);
-  const totalDurSec = state.legs.reduce((sum, l) => sum + (l ? l.duration : 0), 0);
-  const firstTime = stops[0]?.startTime || '13:30';
-  const lastTime = stops[stops.length - 1]?.endTime || '21:30';
-
-  el.introDateBadge.textContent = formatDateKorean(d.dateStr);
-  el.btnToggleStatus.className = `status-pill ${d.status}`;
-  el.btnToggleStatus.textContent = d.status === 'completed' ? '완료 · 예정으로' : '예정 · 완료 처리';
-  el.introCourseTitle.textContent = d.title;
-  el.inputDateReview.value = d.review || '';
-
-  el.introStats.innerHTML = `
-    <span class="stat-pill">${escapeHtml(firstTime)} - ${escapeHtml(lastTime)}</span>
-    <span class="stat-pill">${stops.length}곳</span>
-    <span class="stat-pill">${formatDistance(totalDist)} (${formatWalkMin(totalDurSec, totalDist)})</span>
-    <span class="stat-pill">사진 ${state.currentMedia.length}</span>
-  `;
-
-  let html = '';
-  stops.forEach((s, i) => {
-    const meta = CATEGORY_META[s.category] || CATEGORY_META.etc;
-    const isLast = i === stops.length - 1;
-    const stopMedia = state.currentMedia.filter((m) => m.stopId === s.id);
-    const ticketHtml =
-      s.ticket && (s.ticket.movie || s.ticket.hall || s.ticket.seats)
-        ? `<div class="itinerary-ticket">${[s.ticket.movie, s.ticket.hall, s.ticket.seats].filter(Boolean).map((v) => `<span>${escapeHtml(v)}</span>`).join('<span>·</span>')}</div>`
-        : '';
-    const mediaHtml =
-      stopMedia.length > 0
-        ? `<div class="history-thumbs" style="margin:7px 0 0;">${stopMedia
-            .map((m) =>
-              m.mediaType === 'video'
-                ? `<video class="history-thumb" src="${m.url}" muted playsinline data-intro-media="${m.id}"></video>`
-                : `<img class="history-thumb" src="${m.url}" alt="" data-intro-media="${m.id}" />`
-            )
-            .join('')}</div>`
-        : '';
-
-    html += `
-      <div class="itinerary-item">
-        <div class="itinerary-rail">
-          <div class="itinerary-dot">${i + 1}</div>
-          ${!isLast ? '<div class="itinerary-line"></div>' : ''}
-        </div>
-        <div class="itinerary-card">
-          <div class="itinerary-top">
-            <span class="itinerary-time">${escapeHtml(s.startTime)} - ${escapeHtml(s.endTime)}</span>
-            <span style="font-size:11px; font-weight:700; color:var(--ink-tertiary);">${meta.label}</span>
-          </div>
-          <h4 class="itinerary-name">${escapeHtml(s.name)}</h4>
-          ${s.address ? `<p class="itinerary-addr">${escapeHtml(s.address)}</p>` : ''}
-          ${ticketHtml}
-          ${s.memo && !ticketHtml ? `<p class="itinerary-memo">${escapeHtml(s.memo)}</p>` : ''}
-          ${mediaHtml}
-        </div>
-      </div>
-    `;
-    if (!isLast && state.legs[i]) {
-      const leg = state.legs[i];
-      html += `<div class="walk-connector">도보 ${formatDistance(leg.distance)} · ${formatWalkMin(leg.duration, leg.distance)}</div>`;
-    }
-  });
-  el.itineraryList.innerHTML = html;
-
-  el.itineraryList.querySelectorAll('[data-intro-media]').forEach((node) => {
-    node.addEventListener('click', () => {
-      const idx = state.currentMedia.findIndex((m) => m.id === node.getAttribute('data-intro-media'));
-      if (idx >= 0) openLightbox(state.currentMedia, idx);
-    });
-  });
-}
-
-/* ---------- Date Selection & Data Loading ---------- */
-
-async function selectDate(dateObj, { autoPlay = false, showIntro = false, switchToMap = false } = {}) {
+async function selectDate(dateObj, { targetDiaryView = 'map', autoPlay = false, switchToDiary = false } = {}) {
   setPlaying(false);
   state.currentDate = clone(dateObj);
   state.currentMedia = await DataService.listMediaByDate(dateObj.id);
   state.legs = await computeLegsForDate(state.currentDate);
+  state.photoFilterStopId = 'all';
+  state.photoFilterCategory = 'all';
 
   if (state.legs.length > 0 && (!dateObj.routeLegs || dateObj.routeLegs.length !== state.legs.length)) {
     state.currentDate.routeLegs = state.legs.map((l) => ({
@@ -1058,19 +1252,19 @@ async function selectDate(dateObj, { autoPlay = false, showIntro = false, switch
   }
 
   buildTimelineSegments();
-  if (switchToMap) switchTab('map');
+  if (switchToDiary) switchTab('diary');
+  switchDiaryView(targetDiaryView);
 
   renderCourseOnMap();
-  renderHeaderAndTicks();
-  renderIntroSheet();
+  renderDiaryHeader();
+  renderDetailView();
+  renderDayPhotosView();
   setFollowCouple(true);
   state.lastPanTs = 0;
+  state.activeStopId = null;
   updateSimulationFrame(0, false);
 
-  if (showIntro) el.introOverlay.classList.add('open');
-  else el.introOverlay.classList.remove('open');
-
-  if (autoPlay) setTimeout(() => setPlaying(true), 250);
+  if (autoPlay && targetDiaryView === 'map') setTimeout(() => setPlaying(true), 250);
 }
 
 async function refreshAllDatesList() {
@@ -1078,17 +1272,64 @@ async function refreshAllDatesList() {
   state.allMedia = await DataService.listAllMedia();
 }
 
-/* ---------- Tab 2: History (List + Cumulative Map) ---------- */
+/* ---------- TAB 2: ARCHIVE (목록 | 달력 | 전체지도 + 카테고리 필터) ---------- */
 
-function renderHistoryTab() {
-  el.historyListPanel.classList.toggle('hidden', state.historyView !== 'list');
-  el.historyMapPanel.classList.toggle('hidden', state.historyView !== 'allmap');
-  if (state.historyView === 'list') {
-    renderCalendar();
-    renderDateHistoryList();
-  } else {
-    renderFootprintsMap();
+function getFilteredArchiveDates() {
+  let list = state.dates;
+  if (state.archiveView === 'calendar' && state.calSelectedDate) {
+    list = list.filter((d) => d.dateStr === state.calSelectedDate);
   }
+  if (state.archiveStatus !== 'all') {
+    list = list.filter((d) => d.status === state.archiveStatus);
+  }
+  if (state.archiveCategory !== 'all') {
+    list = list.filter((d) => (d.stops || []).some((s) => s.category === state.archiveCategory));
+  }
+  if (state.archiveSearch.trim()) {
+    const q = state.archiveSearch.trim().toLowerCase();
+    list = list.filter(
+      (d) =>
+        (d.title || '').toLowerCase().includes(q) ||
+        (d.review || '').toLowerCase().includes(q) ||
+        (d.stops || []).some((s) => (s.name || '').toLowerCase().includes(q) || (s.memo || '').toLowerCase().includes(q))
+    );
+  }
+  return list;
+}
+
+function renderArchiveTab() {
+  renderArchiveCategoryChips();
+
+  const isCal = state.archiveView === 'calendar';
+  const isMap = state.archiveView === 'allmap';
+
+  el.archiveCalendarPanel.classList.toggle('hidden', !isCal);
+  el.dateHistoryList.classList.toggle('hidden', isMap);
+  el.archiveMapPanel.classList.toggle('hidden', !isMap);
+
+  if (isCal) renderCalendar();
+  if (isMap) renderFootprintsMap();
+  else renderDateHistoryList();
+}
+
+function renderArchiveCategoryChips() {
+  const entries = [
+    { key: 'all', label: '전체' },
+    ...Object.entries(CATEGORY_META).map(([key, v]) => ({ key, label: v.label })),
+  ];
+  el.archiveCatChips.innerHTML = entries
+    .map(
+      (c) =>
+        `<button type="button" class="chip-btn cat ${state.archiveCategory === c.key ? 'active' : ''}" data-archive-cat="${c.key}">${c.label}</button>`
+    )
+    .join('');
+
+  el.archiveCatChips.querySelectorAll('[data-archive-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.archiveCategory = btn.getAttribute('data-archive-cat');
+      renderArchiveTab();
+    });
+  });
 }
 
 function renderCalendar() {
@@ -1123,7 +1364,7 @@ function renderCalendar() {
     btn.addEventListener('click', () => {
       const iso = btn.getAttribute('data-cal-day');
       state.calSelectedDate = state.calSelectedDate === iso ? null : iso;
-      renderHistoryTab();
+      renderArchiveTab();
     });
   });
 
@@ -1136,15 +1377,13 @@ function renderCalendar() {
 }
 
 function renderDateHistoryList() {
-  let list = state.dates;
-  if (state.calSelectedDate) list = list.filter((d) => d.dateStr === state.calSelectedDate);
-  if (state.historyFilter !== 'all') list = list.filter((d) => d.status === state.historyFilter);
+  const list = getFilteredArchiveDates();
 
   if (list.length === 0) {
     el.dateHistoryList.innerHTML = `
-      <div class="card" style="text-align:center; padding:24px 16px;">
-        <div style="font-size:13.5px; font-weight:700; color:var(--ink-secondary); margin-bottom:10px;">등록된 일정이 없습니다.</div>
-        <button type="button" id="btn-empty-new-date" class="btn btn-dark btn-sm">+ 새 일정 만들기</button>
+      <div class="card" style="text-align:center; padding:26px 16px;">
+        <div style="font-size:13.5px; font-weight:700; color:var(--ink-secondary); margin-bottom:10px;">조건에 맞는 다이어리 기록이 없습니다.</div>
+        <button type="button" id="btn-empty-new-date" class="btn btn-dark btn-sm">+ 새 날짜 기록 추가</button>
       </div>
     `;
     document.getElementById('btn-empty-new-date')?.addEventListener('click', () => openNewDateModal(state.calSelectedDate || todayIso()));
@@ -1156,15 +1395,17 @@ function renderDateHistoryList() {
       const media = state.allMedia.filter((m) => m.dateId === d.id);
       const totalDist = (d.routeLegs || []).reduce((sum, l) => sum + (l.distance || 0), 0);
       const isCurrent = state.currentDate?.id === d.id;
+      const cats = getUniqueCategories(d.stops);
+      const catTagsHtml = cats.map((c) => `<span class="cat-tag">#${CATEGORY_META[c].label}</span>`).join('');
       const routeText = (d.stops || []).map((s) => escapeHtml(s.name)).join(' → ');
       const thumbsHtml =
         media.length > 0
           ? `<div class="history-thumbs">${media
               .slice(0, 6)
-              .map((m) =>
+              .map((m, idx) =>
                 m.mediaType === 'video'
-                  ? `<video class="history-thumb" src="${m.url}" muted playsinline></video>`
-                  : `<img class="history-thumb" src="${m.url}" alt="" loading="lazy" />`
+                  ? `<video class="history-thumb" src="${m.url}" muted playsinline data-card-lb="${d.id}" data-lb-idx="${idx}"></video>`
+                  : `<img class="history-thumb" src="${m.url}" alt="" loading="lazy" data-card-lb="${d.id}" data-lb-idx="${idx}" />`
               )
               .join('')}</div>`
           : '';
@@ -1178,6 +1419,7 @@ function renderDateHistoryList() {
             </button>
           </div>
           <h3 class="history-title">${escapeHtml(d.title)}</h3>
+          <div class="cat-tag-row" style="margin:0 0 7px;">${catTagsHtml}</div>
           <p class="history-route-line">${routeText}</p>
           ${d.review ? `<p class="history-review">${escapeHtml(d.review)}</p>` : ''}
           ${thumbsHtml}
@@ -1185,8 +1427,9 @@ function renderDateHistoryList() {
             <span class="history-meta-info">${d.stops.length}곳${totalDist ? ` · ${formatDistance(totalDist)}` : ''}${media.length ? ` · 사진 ${media.length}` : ''}</span>
             <div class="history-card-actions">
               <button type="button" class="btn btn-danger-soft btn-xs" data-del-date="${d.id}">삭제</button>
-              <button type="button" class="btn btn-soft btn-xs" data-edit-date="${d.id}">편집</button>
-              <button type="button" class="btn btn-dark btn-xs" data-open-date="${d.id}">열기</button>
+              <button type="button" class="btn btn-soft btn-xs" data-open-date="${d.id}" data-open-view="detail">상세</button>
+              <button type="button" class="btn btn-soft btn-xs" data-open-date="${d.id}" data-open-view="photos">사진</button>
+              <button type="button" class="btn btn-dark btn-xs" data-open-date="${d.id}" data-open-view="map">지도</button>
             </div>
           </div>
         </article>
@@ -1197,17 +1440,17 @@ function renderDateHistoryList() {
   el.dateHistoryList.querySelectorAll('[data-open-date]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const target = state.dates.find((d) => d.id === btn.getAttribute('data-open-date'));
-      if (target) await selectDate(target, { switchToMap: true, autoPlay: false, showIntro: false });
+      const view = btn.getAttribute('data-open-view') || 'map';
+      if (target) await selectDate(target, { switchToDiary: true, targetDiaryView: view, autoPlay: false });
     });
   });
 
-  el.dateHistoryList.querySelectorAll('[data-edit-date]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const target = state.dates.find((d) => d.id === btn.getAttribute('data-edit-date'));
-      if (target) {
-        await selectDate(target, { switchToMap: true, autoPlay: false, showIntro: false });
-        openEditor();
-      }
+  el.dateHistoryList.querySelectorAll('[data-card-lb]').forEach((node) => {
+    node.addEventListener('click', () => {
+      const did = node.getAttribute('data-card-lb');
+      const idx = Number(node.getAttribute('data-lb-idx'));
+      const items = state.allMedia.filter((m) => m.dateId === did);
+      openLightbox(items, idx);
     });
   });
 
@@ -1220,45 +1463,53 @@ function renderDateHistoryList() {
       await refreshAllDatesList();
       if (state.currentDate?.id === target.id) {
         state.currentDate.status = target.status;
-        renderHeaderAndTicks();
-        renderIntroSheet();
+        renderDiaryHeader();
+        renderDetailView();
       }
-      renderHistoryTab();
-      showToast(target.status === 'completed' ? '완료 처리되었습니다.' : '예정으로 변경되었습니다.');
+      renderArchiveTab();
+      showToast(target.status === 'completed' ? '완료 처리됨' : '예정으로 변경됨');
     });
   });
 
   el.dateHistoryList.querySelectorAll('[data-del-date]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       if (state.dates.length <= 1) {
-        showToast('최소 1개 일정은 유지되어야 합니다.');
+        showToast('최소 1개 기록은 유지되어야 합니다.');
         return;
       }
       const id = btn.getAttribute('data-del-date');
       const target = state.dates.find((d) => d.id === id);
-      if (!target || !confirm(`"${target.title}" 일정을 삭제할까요?`)) return;
+      if (!target || !confirm(`"${target.title}" 기록과 사진을 삭제할까요?`)) return;
       await DataService.deleteDate(id);
       await refreshAllDatesList();
       if (state.currentDate?.id === id && state.dates[0]) await selectDate(state.dates[0]);
-      renderHistoryTab();
+      renderArchiveTab();
       showToast('삭제되었습니다.');
     });
   });
 }
 
 function renderFootprintsMap() {
+  const filteredDates = getFilteredArchiveDates();
   const allStops = [];
   let totalMeters = 0;
-  state.dates.forEach((d) => {
+
+  filteredDates.forEach((d) => {
     (d.routeLegs || []).forEach((l) => (totalMeters += l.distance || 0));
-    (d.stops || []).forEach((s) => allStops.push({ ...s, dateObj: d }));
+    (d.stops || []).forEach((s) => {
+      if (state.archiveCategory === 'all' || s.category === state.archiveCategory) {
+        allStops.push({ ...s, dateObj: d });
+      }
+    });
   });
 
+  const mediaCount = state.allMedia.filter((m) => filteredDates.some((d) => d.id === m.dateId)).length;
+
   el.footprintsStats.innerHTML = `
-    <div class="stat-box"><span class="stat-val">${state.dates.length}</span><span class="stat-lbl">일정</span></div>
+    <div class="stat-box"><span class="stat-val">${filteredDates.length}</span><span class="stat-lbl">일정</span></div>
     <div class="stat-box"><span class="stat-val">${allStops.length}</span><span class="stat-lbl">장소</span></div>
     <div class="stat-box"><span class="stat-val">${(totalMeters / 1000).toFixed(1)}km</span><span class="stat-lbl">도보</span></div>
-    <div class="stat-box"><span class="stat-val">${state.allMedia.length}</span><span class="stat-lbl">사진/영상</span></div>
+    <div class="stat-box"><span class="stat-val">${mediaCount}</span><span class="stat-lbl">사진/영상</span></div>
   `;
 
   if (!footprintsMap) {
@@ -1273,24 +1524,34 @@ function renderFootprintsMap() {
 
     const pts = [];
     allStops.forEach((item, idx) => {
+      const catLabel = (CATEGORY_META[item.category] || CATEGORY_META.etc).label;
+      const photoCnt = state.allMedia.filter((m) => m.dateId === item.dateObj.id && m.stopId === item.id).length;
       const icon = L.divIcon({
         className: 'stop-marker-wrap',
-        html: `<div class="stop-pin is-visited"><span class="stop-num">${idx + 1}</span></div>`,
+        html: `<div class="stop-pin is-visited"><span class="stop-num">${idx + 1}</span>${photoCnt ? '<span class="stop-photo-dot"></span>' : ''}</div>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
       const marker = L.marker([item.lat, item.lng], { icon }).addTo(footprintsMap);
       marker.bindPopup(`
-        <div style="font-family:var(--font-sans); min-width:140px;">
-          <div style="font-size:11px; font-weight:700; color:#2563EB;">${escapeHtml(item.dateObj.dateStr)} · ${item.dateObj.status === 'completed' ? '완료' : '예정'}</div>
+        <div style="font-family:var(--font-sans); min-width:150px;">
+          <div style="font-size:11px; font-weight:700; color:#2563EB;">${escapeHtml(item.dateObj.dateStr)} · ${catLabel}</div>
           <div style="font-size:13.5px; font-weight:800; margin:2px 0;">${escapeHtml(item.name)}</div>
-          <div style="font-size:11px; color:#52525B; margin-bottom:7px;">${escapeHtml(item.dateObj.title)}</div>
-          <button type="button" data-fp-open="${item.dateObj.id}" style="width:100%; padding:6px 8px; border-radius:7px; background:#18181B; color:#fff; font-size:11px; font-weight:700; border:none; cursor:pointer;">코스 열기</button>
+          <div style="font-size:11px; color:#52525B; margin-bottom:7px;">${escapeHtml(item.dateObj.title)}${photoCnt ? ` · 사진 ${photoCnt}장` : ''}</div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" data-fp-open="${item.dateObj.id}" data-fp-view="detail" style="flex:1; padding:6px 8px; border-radius:7px; background:#EEF0F3; color:#18181B; font-size:11px; font-weight:700; border:none; cursor:pointer;">상세</button>
+            <button type="button" data-fp-open="${item.dateObj.id}" data-fp-view="map" style="flex:1; padding:6px 8px; border-radius:7px; background:#18181B; color:#fff; font-size:11px; font-weight:700; border:none; cursor:pointer;">지도</button>
+          </div>
         </div>
       `);
       marker.on('popupopen', () => {
-        document.querySelector(`[data-fp-open="${item.dateObj.id}"]`)?.addEventListener('click', async () => {
-          await selectDate(item.dateObj, { switchToMap: true, autoPlay: false });
+        document.querySelectorAll(`[data-fp-open="${item.dateObj.id}"]`).forEach((b) => {
+          b.addEventListener('click', async () => {
+            await selectDate(item.dateObj, {
+              switchToDiary: true,
+              targetDiaryView: b.getAttribute('data-fp-view') || 'map',
+            });
+          });
         });
       });
       footprintMarkers.push(marker);
@@ -1301,7 +1562,7 @@ function renderFootprintsMap() {
   }, 80);
 }
 
-/* ---------- Tab 3: Settings ---------- */
+/* ---------- TAB 3: SETTINGS ---------- */
 
 function renderSettingsTab() {
   const cfg = loadConfig();
@@ -1318,7 +1579,7 @@ function renderSettingsTab() {
   el.cfgKakaoKey.value = cfg.kakaoRestKey;
 }
 
-/* ---------- Course Editor ---------- */
+/* ---------- COURSE EDITOR ---------- */
 
 function openEditor() {
   if (!state.currentDate) return;
@@ -1347,7 +1608,7 @@ function renderEditorStopList() {
         .map(([k, v]) => `<option value="${k}" ${s.category === k ? 'selected' : ''}>${v.label}</option>`)
         .join('');
       const tk = s.ticket || {};
-      const hasExtra = Boolean(s.memo || tk.movie || tk.hall || tk.seats);
+      const hasTicket = Boolean(tk.movie || tk.hall || tk.seats);
 
       return `
         <div class="edit-stop-card" data-edit-idx="${idx}">
@@ -1366,7 +1627,7 @@ function renderEditorStopList() {
               <input type="text" class="text-input" data-field="name" value="${escapeHtml(s.name)}" />
             </div>
             <div>
-              <label class="field-label">분류</label>
+              <label class="field-label">카테고리</label>
               <select class="select-input" data-field="category">${catOptions}</select>
             </div>
           </div>
@@ -1382,7 +1643,7 @@ function renderEditorStopList() {
             </div>
           </div>
 
-          <details class="stop-details-toggle" ${hasExtra && s.category === 'movie' ? 'open' : ''}>
+          <details class="stop-details-toggle" ${hasTicket ? 'open' : ''}>
             <summary>메모 · 티켓 상세</summary>
             <div class="field-group" style="margin-top:8px;">
               <label class="field-label">메모</label>
@@ -1539,7 +1800,7 @@ async function searchPlaces(query) {
         };
       });
     } catch {
-      el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--red); padding:4px 2px;">검색 실패. 지도에서 직접 선택해 주세요.</div>`;
+      el.searchResults.innerHTML = `<div style="font-size:12px; color:var(--red); padding:4px 2px;">검색 실패. 지도에서 선택해 주세요.</div>`;
       return;
     }
   }
@@ -1572,7 +1833,8 @@ async function searchPlaces(query) {
 function enterPickOnMapMode() {
   state.isPickingOnMap = true;
   el.editorOverlay.classList.remove('open');
-  switchTab('map');
+  switchTab('diary');
+  switchDiaryView('map');
   el.pickBanner.classList.remove('hidden');
 }
 
@@ -1598,7 +1860,43 @@ async function addPickedLocationToDraft(lat, lng) {
   appendStopToDraft({ name: placeName, address, category: guessCategory(placeName), lat, lng });
 }
 
-/* ---------- New Date Modal & Tab Switch ---------- */
+/* ---------- Navigation Switchers ---------- */
+
+function switchDiaryView(viewName) {
+  state.diaryView = viewName;
+  document.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-diary-view') === viewName);
+  });
+  document.querySelectorAll('.diary-subview').forEach((v) => v.classList.remove('active'));
+  document.getElementById(`diary-sub-${viewName}`)?.classList.add('active');
+
+  if (viewName === 'map') {
+    setTimeout(() => map && map.invalidateSize(), 60);
+  } else {
+    setPlaying(false);
+    if (viewName === 'detail') renderDetailView();
+    if (viewName === 'photos') renderDayPhotosView();
+  }
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
+  document.getElementById(`view-${tabName}`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n) => {
+    n.classList.toggle('active', n.getAttribute('data-tab') === tabName);
+  });
+
+  if (tabName === 'diary') {
+    if (state.diaryView === 'map') setTimeout(() => map && map.invalidateSize(), 60);
+  } else if (tabName === 'archive') {
+    setPlaying(false);
+    renderArchiveTab();
+  } else if (tabName === 'settings') {
+    setPlaying(false);
+    renderSettingsTab();
+  }
+}
 
 function openNewDateModal(prefillDate) {
   el.newDateStr.value = prefillDate || todayIso();
@@ -1611,31 +1909,14 @@ function closeNewDateModal() {
   el.newDateOverlay.classList.remove('open');
 }
 
-function switchTab(tabName) {
-  state.activeTab = tabName;
-  document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
-  document.getElementById(`view-${tabName}`)?.classList.add('active');
-  document.querySelectorAll('.nav-item').forEach((n) => {
-    n.classList.toggle('active', n.getAttribute('data-tab') === tabName);
-  });
-
-  if (tabName === 'map') {
-    setTimeout(() => map && map.invalidateSize(), 60);
-  } else if (tabName === 'history') {
-    setPlaying(false);
-    renderHistoryTab();
-  } else if (tabName === 'settings') {
-    setPlaying(false);
-    renderSettingsTab();
-  }
-}
-
-/* ---------- DOM Cache & Events ---------- */
+/* ---------- DOM Cache & Event Binding ---------- */
 
 function cacheDom() {
-  el.liveClock = document.getElementById('live-clock');
+  el.headerDateChip = document.getElementById('header-date-chip');
   el.headerTitle = document.getElementById('header-course-title');
   el.headerMeta = document.getElementById('header-course-meta');
+  el.tabPhotoCount = document.getElementById('tab-photo-count');
+  el.liveClock = document.getElementById('live-clock');
   el.pickBanner = document.getElementById('pick-banner');
   el.routeLoading = document.getElementById('route-loading');
   el.phaseBadge = document.getElementById('phase-badge');
@@ -1643,9 +1924,10 @@ function cacheDom() {
   el.activePlaceName = document.getElementById('active-place-name');
   el.activeTicketStrip = document.getElementById('active-ticket-strip');
   el.activePlaceMemo = document.getElementById('active-place-memo');
-  el.btnDockMedia = document.getElementById('btn-dock-media');
-  el.dockMediaCount = document.getElementById('dock-media-count');
   el.linkKakao = document.getElementById('link-kakao-map');
+  el.linkNaver = document.getElementById('link-naver-map');
+  el.dockPhotoThumbs = document.getElementById('dock-photo-thumbs');
+  el.inputDockMedia = document.getElementById('input-dock-media');
   el.scrubberTicks = document.getElementById('scrubber-ticks');
   el.timelineSlider = document.getElementById('timeline-slider');
   el.playBtn = document.getElementById('btn-play-pause');
@@ -1654,17 +1936,36 @@ function cacheDom() {
   el.btnSpeed = document.getElementById('btn-speed');
   el.btnToggleFollow = document.getElementById('btn-toggle-follow');
 
-  // History
-  el.historyListPanel = document.getElementById('history-list-panel');
-  el.historyMapPanel = document.getElementById('history-map-panel');
+  // Detail subview
+  el.detailDateLabel = document.getElementById('detail-date-label');
+  el.btnDetailToggleStatus = document.getElementById('btn-detail-toggle-status');
+  el.detailTitle = document.getElementById('detail-title');
+  el.detailSummaryPills = document.getElementById('detail-summary-pills');
+  el.detailCategoryTags = document.getElementById('detail-category-tags');
+  el.detailRatingRow = document.getElementById('detail-rating-row');
+  el.inputDayDiary = document.getElementById('input-day-diary');
+  el.detailStopsList = document.getElementById('detail-stops-list');
+
+  // Day Photos subview
+  el.selectUploadStop = document.getElementById('select-upload-stop');
+  el.inputDayPhotosUpload = document.getElementById('input-day-photos-upload');
+  el.photoStopFilters = document.getElementById('photo-stop-filters');
+  el.photoCatFilters = document.getElementById('photo-cat-filters');
+  el.dayPhotosGrid = document.getElementById('day-photos-grid');
+
+  // Archive tab
+  el.inputArchiveSearch = document.getElementById('input-archive-search');
+  el.archiveCatChips = document.getElementById('archive-cat-chips');
+  el.archiveCalendarPanel = document.getElementById('archive-calendar-panel');
   el.calMonthLabel = document.getElementById('cal-month-label');
   el.calGrid = document.getElementById('cal-grid');
   el.calSelectedBar = document.getElementById('cal-selected-bar');
   el.calSelectedText = document.getElementById('cal-selected-text');
   el.dateHistoryList = document.getElementById('date-history-list');
+  el.archiveMapPanel = document.getElementById('archive-map-panel');
   el.footprintsStats = document.getElementById('footprints-stats');
 
-  // Settings
+  // Settings tab
   el.dbModeBadge = document.getElementById('db-mode-badge');
   el.storageSummary = document.getElementById('storage-summary');
   el.cfgSbUrl = document.getElementById('cfg-sb-url');
@@ -1672,22 +1973,7 @@ function cacheDom() {
   el.cfgCoupleCode = document.getElementById('cfg-couple-code');
   el.cfgKakaoKey = document.getElementById('cfg-kakao-key');
 
-  // Sheets
-  el.introOverlay = document.getElementById('intro-overlay');
-  el.introDateBadge = document.getElementById('intro-date-badge');
-  el.btnToggleStatus = document.getElementById('btn-toggle-status');
-  el.introCourseTitle = document.getElementById('intro-course-title');
-  el.introStats = document.getElementById('intro-stats');
-  el.inputDateReview = document.getElementById('input-date-review');
-  el.itineraryList = document.getElementById('itinerary-list');
-
-  el.mediaOverlay = document.getElementById('media-overlay');
-  el.mediaStopLabel = document.getElementById('media-stop-label');
-  el.mediaSheetGrid = document.getElementById('media-sheet-grid');
-  el.mediaLinkKakao = document.getElementById('media-link-kakao');
-  el.mediaLinkNaver = document.getElementById('media-link-naver');
-  el.inputStopMedia = document.getElementById('input-stop-media');
-
+  // Editor & New Date
   el.editorOverlay = document.getElementById('editor-overlay');
   el.inputCourseDate = document.getElementById('input-course-date');
   el.inputCourseStatus = document.getElementById('input-course-status');
@@ -1702,20 +1988,33 @@ function cacheDom() {
   el.newDateName = document.getElementById('new-date-name');
   el.newDateStatus = document.getElementById('new-date-status');
 
+  // Lightbox
   el.lightboxOverlay = document.getElementById('lightbox-overlay');
   el.lightboxMeta = document.getElementById('lightbox-meta');
+  el.lightboxPlaceTag = document.getElementById('lightbox-place-tag');
   el.lightboxStage = document.getElementById('lightbox-stage');
   el.lightboxCaptionInput = document.getElementById('lightbox-caption-input');
+  el.btnLightboxPrev = document.getElementById('btn-lightbox-prev');
+  el.btnLightboxNext = document.getElementById('btn-lightbox-next');
 
   el.toast = document.getElementById('toast');
 }
 
 function bindEvents() {
+  // Bottom 3-tab nav
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
   });
 
-  // Playback
+  // Top header title -> jump to Archive list to pick another date
+  document.getElementById('btn-header-to-list').addEventListener('click', () => switchTab('archive'));
+
+  // 3-way Diary subview switcher (지도 | 상세 | 사진)
+  document.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchDiaryView(btn.getAttribute('data-diary-view')));
+  });
+
+  // Playback controls
   el.playBtn.addEventListener('click', () => setPlaying(!state.isPlaying));
   document.getElementById('btn-replay').addEventListener('click', () => {
     setFollowCouple(true);
@@ -1752,56 +2051,37 @@ function bindEvents() {
     fitMapToCourse();
   });
 
-  // Media Sheet
-  el.btnDockMedia.addEventListener('click', () => openMediaSheet(state.activeStopId));
-  document.getElementById('btn-close-media').addEventListener('click', () => el.mediaOverlay.classList.remove('open'));
-  el.mediaOverlay.addEventListener('click', (e) => {
-    if (e.target === el.mediaOverlay) el.mediaOverlay.classList.remove('open');
-  });
-  el.inputStopMedia.addEventListener('change', async (e) => {
-    await handleMediaUpload(e.target.files);
+  // Dock quick photo upload
+  el.inputDockMedia.addEventListener('change', async (e) => {
+    await uploadMediaFilesToStop(state.activeStopId, e.target.files);
     e.target.value = '';
   });
 
-  // Intro & Diary Sheet
-  const openIntro = () => {
-    renderIntroSheet();
-    el.introOverlay.classList.add('open');
-  };
-  const closeIntro = () => el.introOverlay.classList.remove('open');
-
-  document.getElementById('open-intro-header-btn').addEventListener('click', openIntro);
-  document.getElementById('btn-close-intro').addEventListener('click', closeIntro);
-  el.introOverlay.addEventListener('click', (e) => {
-    if (e.target === el.introOverlay) closeIntro();
-  });
-  el.btnToggleStatus.addEventListener('click', async () => {
+  // Detail subview actions
+  el.btnDetailToggleStatus.addEventListener('click', async () => {
     if (!state.currentDate) return;
     state.currentDate.status = state.currentDate.status === 'completed' ? 'planned' : 'completed';
     await DataService.saveDate(state.currentDate);
     await refreshAllDatesList();
-    renderHeaderAndTicks();
-    renderIntroSheet();
-    showToast(state.currentDate.status === 'completed' ? '완료로 변경됨' : '예정으로 변경됨');
+    renderDiaryHeader();
+    renderDetailView();
+    showToast(state.currentDate.status === 'completed' ? '완료 처리됨' : '예정으로 변경됨');
   });
-  document.getElementById('btn-save-review').addEventListener('click', async () => {
+
+  document.getElementById('btn-save-day-diary').addEventListener('click', async () => {
     if (!state.currentDate) return;
-    state.currentDate.review = el.inputDateReview.value.trim();
+    state.currentDate.review = el.inputDayDiary.value.trim();
     await DataService.saveDate(state.currentDate);
     await refreshAllDatesList();
-    showToast('메모 저장됨');
+    showToast('이날의 기록이 저장되었습니다.');
   });
-  document.getElementById('btn-start-sim').addEventListener('click', () => {
-    closeIntro();
-    setFollowCouple(true);
-    state.progress = 0;
-    state.lastPanTs = 0;
-    updateSimulationFrame(0, true);
-    setPlaying(true);
-  });
-  document.getElementById('btn-intro-to-editor').addEventListener('click', () => {
-    closeIntro();
-    openEditor();
+
+  document.getElementById('btn-detail-open-editor').addEventListener('click', openEditor);
+
+  // Day Photos upload
+  el.inputDayPhotosUpload.addEventListener('change', async (e) => {
+    await uploadMediaFilesToStop(el.selectUploadStop.value, e.target.files);
+    e.target.value = '';
   });
 
   // Editor Sheet
@@ -1842,11 +2122,11 @@ function bindEvents() {
     const saved = await DataService.saveDate(state.draftDate);
     await refreshAllDatesList();
     if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
-    await selectDate(saved, { autoPlay: false, showIntro: false, switchToMap: true });
+    await selectDate(saved, { targetDiaryView: state.diaryView, switchToDiary: true });
     showToast('저장되었습니다.');
   });
 
-  // Share Link
+  // Share link
   document.getElementById('btn-share-course').addEventListener('click', async () => {
     if (!state.currentDate) return;
     const hash = encodeDateToHash(state.currentDate);
@@ -1864,16 +2144,31 @@ function bindEvents() {
     }
   });
 
-  // History View Switch & Calendar
-  document.querySelectorAll('[data-history-view]').forEach((btn) => {
+  // Archive view switch (목록 | 달력 | 전체지도)
+  document.querySelectorAll('[data-archive-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.historyView = btn.getAttribute('data-history-view');
-      document.querySelectorAll('[data-history-view]').forEach((b) => b.classList.remove('active'));
+      state.archiveView = btn.getAttribute('data-archive-view');
+      document.querySelectorAll('[data-archive-view]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      renderHistoryTab();
+      renderArchiveTab();
     });
   });
 
+  el.inputArchiveSearch.addEventListener('input', () => {
+    state.archiveSearch = el.inputArchiveSearch.value;
+    renderArchiveTab();
+  });
+
+  document.getElementById('archive-status-filters').querySelectorAll('[data-status-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.archiveStatus = btn.getAttribute('data-status-filter');
+      document.getElementById('archive-status-filters').querySelectorAll('[data-status-filter]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderArchiveTab();
+    });
+  });
+
+  // Calendar controls
   document.getElementById('btn-cal-prev').addEventListener('click', () => {
     state.calMonth--;
     if (state.calMonth < 0) {
@@ -1892,19 +2187,10 @@ function bindEvents() {
   });
   document.getElementById('btn-cal-clear').addEventListener('click', () => {
     state.calSelectedDate = null;
-    renderHistoryTab();
+    renderArchiveTab();
   });
   document.getElementById('btn-cal-add-here').addEventListener('click', () => openNewDateModal(state.calSelectedDate));
   document.getElementById('btn-new-date').addEventListener('click', () => openNewDateModal(state.calSelectedDate || todayIso()));
-
-  document.getElementById('history-filters').querySelectorAll('[data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.historyFilter = btn.getAttribute('data-filter');
-      document.getElementById('history-filters').querySelectorAll('[data-filter]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderDateHistoryList();
-    });
-  });
 
   // New Date Modal
   document.getElementById('btn-close-new-date').addEventListener('click', closeNewDateModal);
@@ -1914,7 +2200,7 @@ function bindEvents() {
   });
   document.getElementById('btn-confirm-new-date').addEventListener('click', async () => {
     const dateStr = el.newDateStr.value || todayIso();
-    const title = el.newDateName.value.trim() || `${dateStr} 일정`;
+    const title = el.newDateName.value.trim() || `${dateStr} 코스`;
     const status = el.newDateStatus.value || 'planned';
     const created = {
       id: `date-${Date.now()}`,
@@ -1943,7 +2229,7 @@ function bindEvents() {
     const saved = await DataService.saveDate(created);
     await refreshAllDatesList();
     closeNewDateModal();
-    await selectDate(saved, { switchToMap: true, autoPlay: false, showIntro: false });
+    await selectDate(saved, { switchToDiary: true, targetDiaryView: 'map' });
     openEditor();
   });
 
@@ -1991,7 +2277,7 @@ function bindEvents() {
       saveConfig(nextCfg);
       await bootDataAndRender();
       renderSettingsTab();
-      showToast(`동기화 완료 (일정 ${res.datesCount}건, 미디어 ${res.mediaCount}개)`);
+      showToast(`동기화 완료 (일정 ${res.datesCount}건, 사진/영상 ${res.mediaCount}개)`);
     } catch (err) {
       showToast(`동기화 실패: ${err.message}`);
     }
@@ -2048,8 +2334,20 @@ function bindEvents() {
     e.target.value = '';
   });
 
-  // Lightbox
+  // Lightbox prev / next / caption / delete
   document.getElementById('btn-lightbox-close').addEventListener('click', closeLightbox);
+  el.btnLightboxPrev.addEventListener('click', () => {
+    if (state.lightboxIndex > 0) {
+      state.lightboxIndex--;
+      renderLightbox();
+    }
+  });
+  el.btnLightboxNext.addEventListener('click', () => {
+    if (state.lightboxIndex < state.lightboxItems.length - 1) {
+      state.lightboxIndex++;
+      renderLightbox();
+    }
+  });
   document.getElementById('btn-lightbox-save-caption').addEventListener('click', async () => {
     const item = state.lightboxItems[state.lightboxIndex];
     if (!item) return;
@@ -2060,23 +2358,24 @@ function bindEvents() {
   });
   document.getElementById('btn-lightbox-delete').addEventListener('click', async () => {
     const item = state.lightboxItems[state.lightboxIndex];
-    if (!item || !confirm('삭제할까요?')) return;
+    if (!item || !confirm('이 사진/영상을 삭제할까요?')) return;
     await DataService.deleteMedia(item);
     closeLightbox();
     if (state.currentDate) {
       state.currentMedia = await DataService.listMediaByDate(state.currentDate.id);
       await refreshAllDatesList();
       renderCourseOnMap();
-      renderHeaderAndTicks();
-      renderIntroSheet();
-      renderMediaSheetGrid();
-      syncDockMediaCount(state.activeStopId || state.currentDate.stops[0]?.id);
+      renderDiaryHeader();
+      renderDockPhotosForStop(state.activeStopId || state.currentDate.stops[0]?.id);
+      renderDetailView();
+      renderDayPhotosView();
+      if (state.activeTab === 'archive') renderArchiveTab();
     }
     showToast('삭제되었습니다.');
   });
 }
 
-/* ---------- Boot & Tone Cleanup Migration ---------- */
+/* ---------- Boot ---------- */
 
 async function bootDataAndRender() {
   await refreshAllDatesList();
@@ -2087,21 +2386,10 @@ async function bootDataAndRender() {
       const saved = await DataService.saveDate(shared);
       await refreshAllDatesList();
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      await selectDate(saved, { showIntro: false, autoPlay: false });
+      await selectDate(saved, { targetDiaryView: 'map' });
       showToast('공유 코스를 불러왔습니다.');
       return;
     }
-  }
-
-  // Upgrade existing default seed copy if it still has older emoji-heavy tone
-  const oldSeed = state.dates.find((d) => d.id === 'date-cheongnyangni-dune3');
-  if (oldSeed && oldSeed.stops?.some((s) => /호로록|미쳤다!!|반가워/.test(s.bubble || s.walkBubble || ''))) {
-    const fresh = createDefaultSeedDate();
-    fresh.status = oldSeed.status;
-    fresh.review = oldSeed.review;
-    fresh.routeLegs = oldSeed.routeLegs || [];
-    await DataService.saveDate(fresh);
-    await refreshAllDatesList();
   }
 
   if (state.dates.length === 0) {
@@ -2117,7 +2405,7 @@ async function bootDataAndRender() {
       state.calMonth = m - 1;
     }
   }
-  await selectDate(latest, { showIntro: false, autoPlay: false });
+  await selectDate(latest, { targetDiaryView: 'map' });
 }
 
 async function boot() {
